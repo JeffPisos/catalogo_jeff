@@ -1,6 +1,77 @@
 @import "tailwindcss";
 
+html { scroll-behavior: smooth; }
+
 body {
-  background: #e9ebe8;
-  color: #14171a;
+  background: #26262a;
+  color: #ffffff;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Pared de concreto */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 25% 8%, #4a4a50, transparent 60%),
+    radial-gradient(ellipse at 85% 60%, #33333a, transparent 55%),
+    #26262a;
+}
+/* Grano sutil */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection { background: #ff3ea5; color: #fff; }
+:focus-visible { outline: 3px solid #ffd23f; outline-offset: 3px; }
+
+.spray { font-family: var(--font-spray), cursive; }
+.stencil { font-family: var(--font-stencil), sans-serif; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Título: se "rocía" y se aclara */
+@keyframes spray-in {
+  from { opacity: 0; filter: blur(16px); transform: scale(1.06); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+.spray-in { animation: spray-in 1.1s ease-out both; }
+
+/* Chorreaduras */
+@keyframes drip { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.drip { transform-origin: top; animation: drip 1.8s cubic-bezier(0.3, 0.6, 0.2, 1) both; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-12deg); }
+  50% { transform: translateY(-14px) rotate(-8deg); }
+}
+.float { animation: float 6s ease-in-out infinite; }
+
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.reveal.in { opacity: 1; transform: none; }
+
+@keyframes fade-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.fade-in { animation: fade-in 0.3s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .spray-in, .drip, .rise, .float, .fade-in { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
 }
