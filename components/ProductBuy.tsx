@@ -12,7 +12,10 @@ function sizeRank(size: string) {
   return isNaN(n) ? 1000 : 100 + n;
 }
 
-const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+// Formato fijo de pesos ($320.000): igual en servidor y navegador (evita errores de hidratación)
+const cop = {
+  format: (n: number) => "$" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."),
+};
 
 export default function ProductBuy({
   id,
@@ -65,22 +68,22 @@ export default function ProductBuy({
     }
   }
 
-  const btn = "stencil block w-full px-4 py-4 text-center text-lg transition-all duration-200";
+  const btn = "block w-full border-2 px-4 py-4 text-center text-sm font-bold uppercase tracking-[0.12em] transition-colors duration-150";
 
   return (
     <div className="mt-6">
-      <p className="stencil text-4xl text-[#ffd23f]">{cop.format(price)}</p>
+      <p className="display text-4xl sm:text-5xl">{cop.format(price)}</p>
       {soldOut ? (
-        <p className="stencil mt-2 text-white/60">Agotado</p>
+        <p className="stamp display mt-3 inline-block -rotate-2 px-3 py-1 text-lg">Agotado</p>
       ) : totalStock === 1 ? (
-        <p className="stencil mt-2 text-[#ffd23f]">Pieza única: solo queda una</p>
+        <p className="tape mt-3 inline-block -rotate-1 px-3 py-1 text-xs font-bold uppercase tracking-[0.08em]">Pieza única: solo queda una</p>
       ) : totalStock <= 3 ? (
-        <p className="stencil mt-2 text-[#19e0c8]">Quedan {totalStock}</p>
+        <p className="tape mt-3 inline-block -rotate-1 px-3 py-1 text-xs font-bold uppercase tracking-[0.08em]">Quedan {totalStock}</p>
       ) : null}
 
       {needsSize && !soldOut && (
         <div className="mt-6">
-          <p className="stencil text-sm tracking-wider text-white/60">Talla</p>
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#111]/60">Talla</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {sorted.map((v) => {
               const out = v.stock <= 0;
@@ -91,12 +94,12 @@ export default function ProductBuy({
                   disabled={out}
                   onClick={() => setSelected(v.size)}
                   aria-pressed={active}
-                  className={`stencil grid h-12 min-w-12 place-items-center border-2 px-3 text-base transition-all duration-150 ${
+                  className={`grid h-12 min-w-12 place-items-center border-2 px-3 text-sm font-bold transition-all duration-150 ${
                     out
-                      ? "cursor-not-allowed border-white/15 text-white/25 line-through"
+                      ? "cursor-not-allowed border-[#111]/15 text-[#111]/25 line-through"
                       : active
-                      ? "-rotate-3 scale-110 border-[#111] bg-[#19e0c8] text-[#111] shadow-[2px_2px_0_#111]"
-                      : "border-white/40 hover:border-white"
+                      ? "-rotate-3 border-[#111] bg-[#c6ff1a] text-[#111] shadow-[3px_3px_0_#111]"
+                      : "border-[#111]/40 hover:border-[#111]"
                   }`}
                 >
                   {v.size}
@@ -107,24 +110,24 @@ export default function ProductBuy({
         </div>
       )}
 
-      <div className="mt-8 max-w-md">
+      <div className="mt-8">
         {soldOut ? (
-          <span className={`${btn} cursor-not-allowed border-2 border-white/20 text-white/35`}>Agotado</span>
+          <span className={`${btn} cursor-not-allowed border-[#111]/20 text-[#111]/35`}>Agotado</span>
         ) : canOrder ? (
           <a
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${btn} -rotate-1 border-[3px] border-[#111] bg-[#ffd23f] text-[#111] shadow-[5px_5px_0_#111] hover:-translate-y-0.5 hover:rotate-0 hover:shadow-[7px_7px_0_#111]`}
+            className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#c6ff1a] hover:text-[#111]`}
           >
             Pedir por WhatsApp
           </a>
         ) : (
-          <span className={`${btn} cursor-not-allowed border-2 border-white/20 text-white/40`}>Elige una talla</span>
+          <span className={`${btn} cursor-not-allowed border-[#111]/25 text-[#111]/45`}>Elige una talla</span>
         )}
         <button
           onClick={share}
-          className="stencil mt-4 block w-full border-2 border-white/30 px-4 py-3 text-center text-sm tracking-wider text-white/80 transition-colors hover:border-white hover:text-white"
+          className="mt-3 block w-full rounded-full border-2 border-[#111] px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.1em] text-[#111] transition-colors hover:bg-[#111]/5"
         >
           {copied ? "Enlace copiado" : "Compartir enlace"}
         </button>
