@@ -50,7 +50,11 @@ function sizeRank(size: string) {
   return isNaN(n) ? 1000 : 100 + n;
 }
 
-const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+// Formato fijo de pesos ($320.000). No se usa Intl.NumberFormat porque el servidor
+// y el navegador pueden escribirlo distinto y eso causa errores de hidratación.
+const cop = {
+  format: (n: number) => "$" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."),
+};
 
 const GENDERS = [
   { value: "todos", label: "Todos" },
@@ -74,13 +78,17 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-function Line({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function Line({
+  active, onClick, children, outline = false,
+}: { active: boolean; onClick: () => void; children: React.ReactNode; outline?: boolean }) {
   return (
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 border-b-[3px] pb-0.5 text-xs font-bold uppercase tracking-[0.08em] transition-colors duration-200 ${
-        active ? "border-[#2a3cff] text-[#111]" : "border-transparent text-[#111]/50 hover:text-[#111]"
+      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors duration-150 ${
+        active
+          ? "bg-[#111] text-[#c6ff1a]"
+          : `text-[#111]/60 hover:bg-[#111]/5 hover:text-[#111] ${outline ? "ring-1 ring-[#111]/15" : ""}`
       }`}
     >
       {children}
@@ -107,7 +115,6 @@ function useHideOnScroll() {
 export default function Catalog({ categories, products }: { categories: Category[]; products: Product[] }) {
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [gender, setGender] = useState<"todos" | "hombre" | "mujer">("todos");
-  const [sub, setSub] = useState<string | null>(null);
   const hidden = useHideOnScroll();
 
   const toneById = useMemo(() => new Map(categories.map((c, i) => [c.id, toneFor(c.name, i)])), [categories]);
@@ -118,26 +125,15 @@ export default function Catalog({ categories, products }: { categories: Category
     return [...categories].sort((a, b) => shoes(b) - shoes(a));
   }, [categories]);
 
-  const subcategories = useMemo(() => {
-    const set = new Set<string>();
-    products.forEach((p) => {
-      if (categoryId !== null && p.category_id !== categoryId) return;
-      if (p.subcategory) set.add(p.subcategory);
-    });
-    return Array.from(set).sort();
-  }, [products, categoryId]);
-
   const filtered = products.filter((p) => {
     if (categoryId !== null && p.category_id !== categoryId) return false;
     if (gender !== "todos" && p.gender !== gender && p.gender !== "unisex") return false;
-    if (sub && p.subcategory !== sub) return false;
     return true;
   });
 
   function reset() {
     setCategoryId(null);
     setGender("todos");
-    setSub(null);
   }
 
   return (
@@ -146,34 +142,21 @@ export default function Catalog({ categories, products }: { categories: Category
         className="sticky top-14 z-30 border-b-2 border-[#111] bg-[#f4f1ea] transition-transform duration-300 ease-out motion-reduce:transition-none"
         style={{ transform: hidden ? "translateY(calc(-100% - 3.5rem))" : "none" }}
       >
-        <div aria-hidden className="hazard h-1.5" />
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-3">
           <div className="no-scrollbar flex gap-2.5 overflow-x-auto py-1">
-            <Pill active={categoryId === null} onClick={() => { setCategoryId(null); setSub(null); }}>Todo</Pill>
+            <Pill active={categoryId === null} onClick={() => setCategoryId(null)}>Todo</Pill>
             {ordered.map((c) => (
-              <Pill key={c.id} active={categoryId === c.id} onClick={() => { setCategoryId(c.id); setSub(null); }}>
+              <Pill key={c.id} active={categoryId === c.id} onClick={() => setCategoryId(c.id)}>
                 {c.name}
               </Pill>
             ))}
           </div>
-          <p></p>
-          <div className="no-scrollbar flex items-center gap-5 overflow-x-auto">
+          <div className="flex shrink-0 items-center gap-1 self-start rounded-full bg-[#111]/5 p-1">
             {GENDERS.map((g) => (
               <Line key={g.value} active={gender === g.value} onClick={() => setGender(g.value)}>
                 {g.label}
               </Line>
             ))}
-            {subcategories.length > 1 && (
-              <div key={`subs-${categoryId}`} className="fade-in flex shrink-0 items-center gap-5" style={{ marginRight: '8px' }}>
-                <span aria-hidden className="h-4 w-px bg-[#111]/30" />
-                <Line active={sub === null} onClick={() => setSub(null)}>Todos los tipos</Line>
-                
-                {subcategories.map((s) => (
-                  <Line key={s} active={sub === s} onClick={() => setSub(s)}>{s}</Line>
-                ))}
-              </div>
-              
-            )}
           </div>
            <p></p>
         </div>
@@ -197,7 +180,7 @@ export default function Catalog({ categories, products }: { categories: Category
             </button>
           </div>
         ) : (
-          <div key={`${categoryId}-${gender}-${sub}`} className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-3">
+          <div key={`${categoryId}-${gender}`} className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-3">
             {filtered.map((p, i) => (
               <ProductCard key={p.id} product={p} index={i} tone={toneById.get(p.category_id ?? -1) ?? FALLBACK[0]} />
             ))}
@@ -252,8 +235,6 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
     `\nPrecio: ${cop.format(product.price)}`;
   const href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
   const btn = "mt-4 block w-full border-2 px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.12em] transition-colors duration-150";
-  // leve inclinación distinta para cada etiqueta
-  const tilt = [-1.5, 1.2, -0.6, 2, -1][index % 5];
   const code = product.id.replace(/-/g, "").slice(0, 6).toUpperCase();
 
   return (
@@ -262,9 +243,9 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
       className={`reveal ${shown ? "in" : ""}`}
       style={{ transitionDelay: `${(index % 3) * 80}ms` }}
     >
-      <div className="tag flex h-full flex-col px-2.5 pb-3 pt-7 sm:px-3.5" style={{ transform: `rotate(${tilt}deg)` }}>
+      <div className="tag flex h-full flex-col p-2.5 sm:p-3.5">
         <div
-          className="halftone group relative aspect-[4/5] overflow-hidden border-2 border-[#111]"
+          className="halftone group relative aspect-square overflow-hidden border-2 border-[#111]"
           style={{ background: tone.glow }}
         >
           <Link href={`/producto/${product.id}`} aria-label={`Ver ${product.name}`} className="absolute inset-0 z-10" />

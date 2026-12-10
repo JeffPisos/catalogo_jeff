@@ -122,7 +122,7 @@ export default function Home() {
             ¿No ves tu <span className="bg-[#c6ff1a] px-2 text-[#111]">talla</span>?
           </p>
           <p className="mx-auto mt-5 max-w-md text-base text-[#f4f1ea]/75">
-            Escríbenos y la buscamos. Casi todo llega en una sola pieza.
+            Escríbenos y lo llevaremos a tus manos.
           </p>
           <a
             href={`https://wa.me/${WHATSAPP}`}

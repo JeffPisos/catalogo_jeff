@@ -66,34 +66,18 @@ body {
   -webkit-text-stroke: 2px rgba(17, 17, 16, 0.16);
 }
 
-/* ---------- Etiqueta colgante (tarjeta de producto) ---------- */
+/* ---------- Tarjeta de producto: recta y cuadrada; se inclina al escogerla ---------- */
 .tag {
   position: relative;
   background: var(--papel);
   border: 2px solid var(--tinta);
-  border-radius: 4px;
   box-shadow: 6px 6px 0 var(--tinta);
-  clip-path: polygon(14% 0, 86% 0, 100% 5%, 100% 100%, 0 100%, 0 5%);
   transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.25s;
-}
-.tag::before {
-  /* perforación */
-  content: "";
-  position: absolute;
-  top: 0.55rem;
-  left: 50%;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  border-radius: 50%;
-  background: var(--concreto);
-  border: 2px solid var(--tinta);
-  z-index: 2;
 }
 .tag:hover,
 .tag:focus-within {
-  transform: rotate(0deg) translateY(-6px) !important;
-  box-shadow: 10px 12px 0 var(--tinta);
+  transform: rotate(-2deg) translateY(-4px);
+  box-shadow: 10px 10px 0 var(--tinta);
 }
 
 /* trama de serigrafía sobre la foto */
