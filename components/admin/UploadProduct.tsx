@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { uploadPhoto } from "./shared";
 
 type Category = { id: number; name: string };
 
@@ -18,22 +19,6 @@ function sizesFor(categoryName: string) {
 
 const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 const num = (s: string) => parseInt(s.replace(/\D/g, ""), 10) || 0;
-
-// Recorta al centro en cuadrado y convierte a WebP
-async function toSquare(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const side = Math.min(bmp.width, bmp.height);
-  const out = Math.min(1200, side);
-  const canvas = document.createElement("canvas");
-  canvas.width = out;
-  canvas.height = out;
-  canvas
-    .getContext("2d")!
-    .drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo procesar la foto."))), "image/webp", 0.85)
-  );
-}
 
 const field = "w-full rounded-2xl border-2 border-transparent bg-white px-4 py-3 outline-none focus:border-[#2b3bff]";
 const label = "mb-1.5 block text-sm font-semibold";
@@ -52,6 +37,8 @@ export default function UploadProduct() {
   const [previews, setPreviews] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [removeBg, setRemoveBg] = useState(true);
+  const [status, setStatus] = useState("");
 
   useEffect(() => {
     supabase
@@ -108,15 +95,11 @@ export default function UploadProduct() {
     setSaving(true);
     try {
       const urls: string[] = [];
-      for (const file of files) {
-        const blob = await toSquare(file);
-        const path = `${crypto.randomUUID()}.webp`;
-        const up = await supabase.storage
-          .from("products")
-          .upload(path, blob, { contentType: "image/webp", cacheControl: "31536000" });
-        if (up.error) throw up.error;
-        urls.push(supabase.storage.from("products").getPublicUrl(path).data.publicUrl);
+      for (const [k, file] of files.entries()) {
+        setStatus(`Procesando foto ${k + 1} de ${files.length}…`);
+        urls.push(await uploadPhoto(file, removeBg, setStatus));
       }
+      setStatus("Guardando producto…");
 
       const { data: product, error } = await supabase
         .from("products")
@@ -164,6 +147,7 @@ export default function UploadProduct() {
     } catch (err) {
       setMsg({ ok: false, text: (err as { message?: string })?.message ?? "Error inesperado." });
     }
+    setStatus("");
     setSaving(false);
   }
 
@@ -202,9 +186,26 @@ export default function UploadProduct() {
             </label>
           )}
         </div>
-        <p className="mt-2 text-sm text-black/55">
-          Se recortan a cuadrado desde el centro, así que deja el producto bien centrado.
-        </p>
+        <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-5 w-5 accent-[#10122b]"
+            checked={removeBg}
+            onChange={(e) => setRemoveBg(e.target.checked)}
+          />
+          <span className="text-sm">
+            <span className="font-semibold">Quitar fondo y usar fondo uniforme</span>
+            <span className="block text-black/55">
+              La prenda queda centrada sobre el mismo fondo claro, con una sombra suave, para que todas las fotos se vean
+              iguales. La primera vez tarda unos segundos más.
+            </span>
+          </span>
+        </label>
+        {!removeBg && (
+          <p className="mt-2 text-sm text-black/55">
+            Se recortan a cuadrado desde el centro, así que deja el producto bien centrado.
+          </p>
+        )}
       </div>
 
       <div>
@@ -296,7 +297,7 @@ export default function UploadProduct() {
 
       <button disabled={saving}
         className="rounded-full bg-[#10122b] px-6 py-4 font-semibold text-white transition-transform hover:scale-[1.01] disabled:opacity-50 sm:col-span-2">
-        {saving ? "Publicando…" : "Publicar producto"}
+        {saving ? status || "Publicando…" : "Publicar producto"}
       </button>
     </form>
   );

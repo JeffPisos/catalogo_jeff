@@ -3,6 +3,8 @@ import { cacheLife } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import Catalog from "@/components/Catalog";
 import Art from "@/components/Art";
+import Image from "next/image";
+import gancho from "./6759127.png";
 
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
@@ -11,7 +13,7 @@ async function getData() {
   cacheLife({ stale: 30, revalidate: 30, expire: 300 });
 
   // Columnas explícitas: así nunca se expone el costo de compra al público
-  const [cats, prods] = await Promise.all([
+  const [cats, prods, sold] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order"),
     supabase
       .from("products")
@@ -19,17 +21,24 @@ async function getData() {
         "id, name, description, category_id, subcategory, gender, price, image_url, created_at, variants(id, size, stock)"
       )
       .order("created_at", { ascending: false }),
+    // Vista pública con solo el producto y la fecha de su última venta (sin precios ni costos)
+    supabase.from("product_last_sale").select("product_id, last_sold_at"),
   ]);
 
   if (cats.error) console.error("ERROR categorías:", cats.error.message);
   if (prods.error) console.error("ERROR productos:", prods.error.message);
 
-  return { categories: cats.data ?? [], products: prods.data ?? [] };
+  // Si la vista todavía no existe en Supabase, se ordena por fecha de publicación
+  if (sold.error) console.warn("Sin fechas de venta (falta la vista product_last_sale):", sold.error.message);
+  const lastSold: Record<string, string> = {};
+  for (const r of sold.data ?? []) if (r.product_id && r.last_sold_at) lastSold[r.product_id] = r.last_sold_at;
+
+  return { categories: cats.data ?? [], products: prods.data ?? [], lastSold };
 }
 
 async function CatalogData() {
-  const { categories, products } = await getData();
-  return <Catalog categories={categories} products={products} />;
+  const { categories, products, lastSold } = await getData();
+  return <Catalog categories={categories} products={products} lastSold={lastSold} />;
 }
 
 const sticker =
@@ -64,14 +73,21 @@ export default function Home() {
 
       <main>
         <section className="relative overflow-hidden px-5 pb-16 pt-12 sm:pt-20">
-          <div
+                    <div
             aria-hidden
-            className="display outline-word pointer-events-none absolute -bottom-[0.18em] -right-[2%] select-none whitespace-nowrap text-[clamp(6rem,22vw,20rem)] leading-[0.8]"
+            className="display outline-word pointer-events-none absolute -bottom-[0.1em] right-[2%] select-none text-left text-[clamp(3rem,10vw,9rem)] leading-[0.85]"
           >
-            CHIMBA
+            LO
+            <br />
+            MÁS CHIMBA
           </div>
-          <div aria-hidden className="float absolute right-[4%] top-[14%] hidden w-[34%] max-w-md lg:block">
-            <Art kind="shoe" a="#f4f1ea" b="#c6ff1a" c="#2a3cff" className="w-full drop-shadow-[8px_8px_0_#111]" />
+                    <div aria-hidden className="sway absolute right-[6%] top-[10%] hidden w-[26%] max-w-sm lg:block">
+            <Image
+              src={gancho}
+              alt=""
+              priority
+              className="h-auto w-full mix-blend-multiply drop-shadow-[8px_8px_0_rgba(17,17,16,0.15)]"
+            />
           </div>
 
           <div className="relative mx-auto max-w-6xl">

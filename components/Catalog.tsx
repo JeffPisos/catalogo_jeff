@@ -112,7 +112,15 @@ function useHideOnScroll() {
   return hidden;
 }
 
-export default function Catalog({ categories, products }: { categories: Category[]; products: Product[] }) {
+export default function Catalog({
+  categories,
+  products,
+  lastSold = {},
+}: {
+  categories: Category[];
+  products: Product[];
+  lastSold?: Record<string, string>;
+}) {
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [gender, setGender] = useState<"todos" | "hombre" | "mujer">("todos");
   const hidden = useHideOnScroll();
@@ -130,6 +138,13 @@ export default function Catalog({ categories, products }: { categories: Category
     if (gender !== "todos" && p.gender !== gender && p.gender !== "unisex") return false;
     return true;
   });
+
+  // Disponibles arriba (como venían: lo más nuevo primero).
+  // Vendidos abajo, del vendido más recientemente al más antiguo.
+  const isSoldOut = (p: Product) => (p.variants ?? []).reduce((n, v) => n + v.stock, 0) === 0;
+  const available = filtered.filter((p) => !isSoldOut(p));
+  const soldDate = (p: Product) => new Date(lastSold[p.id] ?? p.created_at).getTime();
+  const sold = filtered.filter(isSoldOut).sort((a, b) => soldDate(b) - soldDate(a));
 
   function reset() {
     setCategoryId(null);
@@ -180,10 +195,30 @@ export default function Catalog({ categories, products }: { categories: Category
             </button>
           </div>
         ) : (
-          <div key={`${categoryId}-${gender}`} className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-3">
-            {filtered.map((p, i) => (
-              <ProductCard key={p.id} product={p} index={i} tone={toneById.get(p.category_id ?? -1) ?? FALLBACK[0]} />
-            ))}
+          <div key={`${categoryId}-${gender}`}>
+            {available.length > 0 && (
+              <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-3">
+                {available.map((p, i) => (
+                  <ProductCard key={p.id} product={p} index={i} tone={toneById.get(p.category_id ?? -1) ?? FALLBACK[0]} />
+                ))}
+              </div>
+            )}
+
+            {sold.length > 0 && (
+              <>
+                <div className="mt-20 flex items-baseline justify-between border-b-2 border-dashed border-[#111] pb-3">
+                  <h2 className="display text-2xl sm:text-3xl">Ya vendidos</h2>
+                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#111]/60">
+                    Del más reciente al más antiguo
+                  </p>
+                </div>
+                <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 opacity-80 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-3">
+                  {sold.map((p, i) => (
+                    <ProductCard key={p.id} product={p} index={i} tone={toneById.get(p.category_id ?? -1) ?? FALLBACK[0]} />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
       </section>
@@ -234,8 +269,14 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
     (needsSize && chosen ? `\nTalla: ${chosen}` : "") +
     `\nPrecio: ${cop.format(product.price)}`;
   const href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
+
+  // Agotado: preguntar si hay otras tallas o si llega en próximos pedidos
+  const item = kind === "shoe" ? "este par agotado" : "esta prenda agotada";
+  const askMessage =
+    `Hola, vi ${item} en la tienda:\n${product.name}` +
+    `\n¿Hay en otras tallas o llega en próximos pedidos?`;
+  const askHref = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(askMessage)}`;
   const btn = "mt-4 block w-full border-2 px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.12em] transition-colors duration-150";
-  const code = product.id.replace(/-/g, "").slice(0, 6).toUpperCase();
 
   return (
     <article
@@ -271,9 +312,6 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
             </div>
           )}
 
-          <span className="tape absolute -left-1.5 top-3 z-20 -rotate-6 px-3 py-1 text-[0.65rem] font-bold tracking-[0.1em] text-[#111] sm:px-4">
-            #{code}
-          </span>
           {badge && (
             <span
               className="absolute bottom-2 right-2 z-20 rotate-3 border-2 border-[#111] px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.06em] text-[#111]"
@@ -335,7 +373,14 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
           </div>
 
           {soldOut ? (
-            <span className={`${btn} cursor-not-allowed border-[#111]/20 text-[#111]/35`}>Agotado</span>
+            <a
+              href={askHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${btn} border-[#111] bg-[#f4f1ea] text-[#111] hover:bg-[#c6ff1a]`}
+            >
+              ¿Hay en otra talla?
+            </a>
           ) : canOrder ? (
             <a
               href={href}

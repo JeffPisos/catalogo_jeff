@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { kindOf } from "@/components/Art";
 
 type Variant = { id: string; size: string; stock: number };
 
@@ -38,7 +39,7 @@ export default function ProductBuy({
     setLink(window.location.href);
   }, [id]);
 
-  const sorted = [...variants].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
+  const sorted = [...(variants ?? [])].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
   const available = sorted.filter((v) => v.stock > 0);
   const needsSize = !(sorted.length === 1 && sorted[0].size === "Única");
   const totalStock = sorted.reduce((s, v) => s + v.stock, 0);
@@ -52,6 +53,14 @@ export default function ProductBuy({
     `\nPrecio: ${cop.format(price)}` +
     (link ? `\n${link}` : "");
   const href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
+
+  // Agotado: preguntar si hay otras tallas o si llega en próximos pedidos
+  const item = kindOf(name) === "shoe" ? "este par agotado" : "esta prenda agotada";
+  const askMessage =
+    `Hola, vi ${item} en la tienda:\n${name}` +
+    `\n¿Hay en otras tallas o llega en próximos pedidos?` +
+    (link ? `\n${link}` : "");
+  const askHref = `https://wa.me/${whatsapp}?text=${encodeURIComponent(askMessage)}`;
 
   async function share() {
     const url = window.location.href;
@@ -112,7 +121,19 @@ export default function ProductBuy({
 
       <div className="mt-8">
         {soldOut ? (
-          <span className={`${btn} cursor-not-allowed border-[#111]/20 text-[#111]/35`}>Agotado</span>
+          <>
+            <a
+              href={askHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#c6ff1a] hover:text-[#111]`}
+            >
+              Preguntar
+            </a>
+            <p className="mt-2 text-center text-xs text-[#111]/60">
+              Te contamos si lo hay en otras tallas o si llega en un próximo pedido.
+            </p>
+          </>
         ) : canOrder ? (
           <a
             href={href}

@@ -151,3 +151,10 @@ body {
   .reveal { opacity: 1; transform: none; transition: none; }
   .tag { transition: none; }
 }
+/* Gancho: se mece suave desde el colgador */
+@keyframes sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.sway { transform-origin: 50% 8%; animation: sway 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .sway { animation: none; } }

@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import {
   PRODUCT_SELECT, cop, num, sizeRank, sizesFor, card, field, btnDark, btnLight, labelCls,
   uploadPhoto, removeStoredPhoto, friendlyError, ck, type AdminProduct, type Category, type Variant,
-} from "../../app/admin/shared";
+} from "./shared";
 
 const MAX_PHOTOS = 8;
 type Msg = { ok: boolean; text: string } | null;

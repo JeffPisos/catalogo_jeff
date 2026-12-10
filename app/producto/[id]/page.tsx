@@ -105,7 +105,6 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const extras = [...(product.product_images ?? [])].sort((a, b) => a.position - b.position).map((p) => p.url);
   const images = [...(product.image_url ? [product.image_url] : []), ...extras];
   const kind = kindOf(`${product.subcategory ?? ""} ${product.name}`);
-  const code = product.id.replace(/-/g, "").slice(0, 6).toUpperCase();
 
   const gender =
     product.gender === "hombre" ? "Hombre" : product.gender === "mujer" ? "Mujer" : product.gender === "unisex" ? "Unisex" : null;
@@ -130,12 +129,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       />
 
       <div className="border-2 border-[#111] bg-[#f4f1ea] p-5 shadow-[6px_6px_0_#111] sm:p-7">
-        <div className="flex items-center justify-between gap-3">
-          <span className="tape -rotate-2 px-3 py-1 text-[0.7rem] font-bold tracking-[0.1em]">#{code}</span>
-          <span aria-hidden className="barcode" />
-        </div>
-
-        <h1 className="display mt-5 text-3xl leading-[1.02] sm:text-5xl">{product.name}</h1>
+        <h1 className="display text-3xl leading-[1.02] sm:text-5xl">{product.name}</h1>
 
         {details.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-1.5">

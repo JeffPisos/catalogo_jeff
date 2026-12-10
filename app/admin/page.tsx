@@ -76,38 +76,32 @@ function Panel() {
 
   return (
     <div className={shell}>
-           <div
-        className="sticky top-14 z-30 border-b-2 border-[#111] bg-[#f4f1ea] transition-transform duration-300 ease-out motion-reduce:transition-none"
-        style={{ transform: hidden ? "translateY(calc(-100% - 3.5rem))" : "none" }}
-      >
-        <div aria-hidden className="hazard h-1.5" />
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-3">
-          <div className="no-scrollbar flex gap-2.5 overflow-x-auto py-1">
-            <Pill active={categoryId === null} onClick={() => { setCategoryId(null); setSub(null); }}>Todo</Pill>
-            {ordered.map((c) => (
-              <Pill key={c.id} active={categoryId === c.id} onClick={() => { setCategoryId(c.id); setSub(null); }}>
-                {c.name}
-              </Pill>
-            ))}
-          </div>
-          <div className="no-scrollbar flex items-center gap-5 overflow-x-auto">
-            {GENDERS.map((g) => (
-              <Line key={g.value} active={gender === g.value} onClick={() => setGender(g.value)}>
-                {g.label}
-              </Line>
-            ))}
-            {subcategories.length > 1 && (
-              <div key={`subs-${categoryId}`} className="fade-in flex shrink-0 items-center gap-5">
-                <span aria-hidden className="h-4 w-px bg-[#111]/30" />
-                <Line active={sub === null} onClick={() => setSub(null)}>Todos los tipos</Line>
-                {subcategories.map((s) => (
-                  <Line key={s} active={sub === s} onClick={() => setSub(s)}>{s}</Line>
-                ))}
-              </div>
-            )}
+      <div className="sticky top-0 z-10 border-b border-black/5 bg-[#eef0f4]/90 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 pt-4">
+          <p className="text-xl font-extrabold tracking-tight">Perzho</p>
+          <div className="flex items-center gap-2">
+            <a href="/" target="_blank" className="rounded-full px-3 py-1.5 text-sm font-semibold text-black/60 hover:text-black">
+              Ver tienda
+            </a>
+            <button onClick={() => supabase.auth.signOut()} className="rounded-full bg-black/[0.07] px-4 py-1.5 text-sm font-semibold hover:bg-black/10">
+              Salir
+            </button>
           </div>
         </div>
-      </div>
+        <div className="no-scrollbar mx-auto flex max-w-5xl gap-1 overflow-x-auto px-5 pt-3">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              aria-pressed={tab === t}
+              className={`shrink-0 border-b-[3px] px-3 pb-2.5 text-sm font-semibold transition-colors ${
+                tab === t ? "border-[#2b3bff] text-[#10122b]" : "border-transparent text-black/50 hover:text-black"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
       </div>
 
       <main className="mx-auto max-w-5xl px-5 pb-24 pt-8">

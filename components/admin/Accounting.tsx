@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { cop, num, card, field, btnDark, btnLight, labelCls, friendlyError, ck } from "../../app/admin/shared";
+import { cop, num, card, field, btnDark, btnLight, labelCls, friendlyError, ck } from "./shared";
 
 type Sale = {
   id: string;
