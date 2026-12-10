@@ -1,202 +1,215 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { PRODUCT_SELECT, cop, sizeRank, card, field, btnLight, type AdminProduct, type Category } from "./shared";
+import { PRODUCT_SELECT, cop, sizeRank, card, type AdminProduct } from "./shared";
 
-type Filter = "todos" | "bajo" | "agotado";
+type Sold = { units: number; revenue: number; last: string };
+type Status = "disponible" | "vendido" | "sin stock" | "oculto";
+type Row = { p: AdminProduct; stock: number; status: Status };
 
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: "todos", label: "Todos" },
-  { value: "bajo", label: "Poco stock" },
-  { value: "agotado", label: "Agotados" },
-];
+const FILTERS = [
+  { v: "todos", label: "Todos" },
+  { v: "disponible", label: "Disponibles" },
+  { v: "vendido", label: "Vendidos" },
+  { v: "oculto", label: "Ocultos" },
+] as const;
 
-const stockOf = (p: AdminProduct) => (p.variants ?? []).reduce((s, v) => s + v.stock, 0);
+const badge: Record<Status, string> = {
+  disponible: "bg-[#e3f5e8] text-[#1e7a35]",
+  vendido: "bg-[#e8e8ed] text-[#1d1d1f]",
+  "sin stock": "bg-[#e8e8ed] text-[#6e6e73]",
+  oculto: "bg-[#fff1cc] text-[#8a5a00]",
+};
 
-export default function Inventory() {
-  const [products, setProducts] = useState<AdminProduct[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("todos");
-  const [categoryId, setCategoryId] = useState<number | "todas">("todas");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const [p, c] = await Promise.all([
-      supabase.from("products").select(PRODUCT_SELECT).order("created_at", { ascending: false }),
-      supabase.from("categories").select("id, name").order("sort_order"),
-    ]);
-    if (p.error || c.error) setError((p.error ?? c.error)!.message);
-    else setError("");
-    setProducts((p.data ?? []) as unknown as AdminProduct[]);
-    setCategories((c.data ?? []) as Category[]);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const categoryName = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
-
-  // Resumen general
-  const summary = useMemo(() => {
-    let units = 0;
-    let value = 0;
-    let cost = 0;
-    let soldOut = 0;
-    let low = 0;
-    for (const p of products) {
-      const s = stockOf(p);
-      units += s;
-      value += s * p.price;
-      cost += s * (p.cost ?? 0);
-      if (s === 0) soldOut++;
-      else if (s <= 2) low++;
-    }
-    return { units, value, cost, soldOut, low };
-  }, [products]);
-
-  const visible = products.filter((p) => {
-    const s = stockOf(p);
-    if (filter === "agotado" && s !== 0) return false;
-    if (filter === "bajo" && (s === 0 || s > 2)) return false;
-    if (categoryId !== "todas" && p.category_id !== categoryId) return false;
-    if (query && !p.name.toLowerCase().includes(query.trim().toLowerCase())) return false;
-    return true;
-  });
-
-  if (loading) return <p className="text-black/60">Cargando inventario…</p>;
-
+function Photo({ p, dim }: { p: AdminProduct; dim: boolean }) {
+  if (!p.image_url) return <div className="grid h-full place-items-center text-xs text-[#8e8e93]">Sin foto</div>;
   return (
-    <div className="flex flex-col gap-6">
-      {/* Resumen */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Unidades en bodega" value={String(summary.units)} />
-        <Stat label="Valor a precio de venta" value={cop.format(summary.value)} />
-        <Stat label="Costo de lo que hay" value={cop.format(summary.cost)} />
-        <Stat
-          label="Agotados / poco stock"
-          value={`${summary.soldOut} / ${summary.low}`}
-          warn={summary.soldOut + summary.low > 0}
-        />
-      </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={p.image_url} alt={p.name} loading="lazy" decoding="async" className={`h-full w-full object-cover ${dim ? "opacity-60" : ""}`} />
+  );
+}
 
-      {/* Buscador y filtros */}
-      <div className={`${card} flex flex-col gap-3`}>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            className={field}
-            placeholder="Buscar por nombre"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <select
-            className={`${field} sm:max-w-[220px]`}
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value === "todas" ? "todas" : Number(e.target.value))}
-          >
-            <option value="todas">Todas las categorías</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setFilter(f.value)}
-              aria-pressed={filter === f.value}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                filter === f.value ? "bg-[#10122b] text-white" : "bg-black/[0.06] text-black/70 hover:bg-black/10"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-          <button onClick={load} className={`${btnLight} ml-auto !py-1.5`}>
-            Actualizar
-          </button>
-        </div>
-      </div>
-
-      {error && <p className="text-sm font-medium text-[#c2330a]">{error}</p>}
-
-      {/* Lista */}
-      {visible.length === 0 ? (
-        <p className="py-10 text-center text-black/60">No hay productos con ese filtro.</p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-black/50">
-            {visible.length} {visible.length === 1 ? "producto" : "productos"}
-          </p>
-          {visible.map((p) => {
-            const s = stockOf(p);
-            const variants = [...(p.variants ?? [])].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
-            return (
-              <div key={p.id} className={`${card} flex gap-4`}>
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#f3f4f7]">
-                  {p.image_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.image_url} alt="" className="h-full w-full object-cover" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <p className="font-semibold">{p.name}</p>
-                    <p className="text-sm font-semibold">{cop.format(p.price)}</p>
-                  </div>
-                  <p className="mt-0.5 text-xs text-black/50">
-                    {[p.category_id !== null ? categoryName.get(p.category_id) : null, p.subcategory, p.gender]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    {!p.active && " · Oculto en la tienda"}
-                  </p>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    {variants.length === 0 && <span className="text-xs text-black/50">Sin tallas cargadas</span>}
-                    {variants.map((v) => (
-                      <span
-                        key={v.id}
-                        className={`rounded-lg px-2 py-1 text-xs font-semibold ${
-                          v.stock === 0
-                            ? "bg-[#fde8e1] text-[#c2330a]"
-                            : v.stock <= 1
-                            ? "bg-[#fff4d6] text-[#8a5a00]"
-                            : "bg-[#f3f4f7] text-black/70"
-                        }`}
-                      >
-                        {v.size}: {v.stock}
-                      </span>
-                    ))}
-                    <span
-                      className={`ml-auto rounded-full px-2.5 py-1 text-xs font-bold ${
-                        s === 0 ? "bg-[#c2330a] text-white" : s <= 2 ? "bg-[#ffd23f] text-[#10122b]" : "bg-[#10122b] text-white"
-                      }`}
-                    >
-                      {s === 0 ? "Agotado" : `${s} en total`}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+function Sizes({ p }: { p: AdminProduct }) {
+  const sizes = [...p.variants].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
+  return (
+    <div className="flex flex-wrap gap-1">
+      {sizes.map((v) => (
+        <span key={v.id} className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${v.stock > 0 ? "bg-[#f5f5f7]" : "text-[#c7c7cc] line-through"}`}>
+          {v.size}
+          {v.stock > 1 ? ` x${v.stock}` : ""}
+        </span>
+      ))}
     </div>
   );
 }
 
-function Stat({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
+function SoldLine({ s }: { s?: Sold }) {
+  if (!s) return null;
   return (
-    <div className={`${card} !p-4`}>
-      <p className="text-xs font-medium text-black/50">{label}</p>
-      <p className={`mt-1 text-xl font-extrabold tracking-tight ${warn ? "text-[#c2330a]" : ""}`}>{value}</p>
+    <p className="text-xs text-[#6e6e73]">
+      Vendido el {new Date(s.last).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}, {cop.format(s.revenue)}
+    </p>
+  );
+}
+
+export default function Inventory() {
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [sold, setSold] = useState<Record<string, Sold>>({});
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["v"]>("todos");
+  const [q, setQ] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      const [p, s] = await Promise.all([
+        supabase.from("products").select(PRODUCT_SELECT).order("created_at", { ascending: false }),
+        supabase.from("sales").select("quantity, unit_price, sold_at, variants(product_id)").order("sold_at", { ascending: false }).limit(5000),
+      ]);
+      if (p.error || s.error) setError((p.error ?? s.error)!.message);
+      setProducts((p.data ?? []) as unknown as AdminProduct[]);
+      const map: Record<string, Sold> = {};
+      for (const row of (s.data ?? []) as unknown as {
+        quantity: number; unit_price: number; sold_at: string; variants: { product_id: string } | null;
+      }[]) {
+        const pid = row.variants?.product_id;
+        if (!pid) continue;
+        const cur = map[pid] ?? { units: 0, revenue: 0, last: row.sold_at };
+        cur.units += row.quantity;
+        cur.revenue += row.quantity * row.unit_price;
+        map[pid] = cur;
+      }
+      setSold(map);
+      setLoading(false);
+    })();
+  }, []);
+
+  const rows: Row[] = useMemo(
+    () =>
+      products.map((p) => {
+        const stock = p.variants.reduce((s, v) => s + v.stock, 0);
+        const status: Status = !p.active ? "oculto" : stock > 0 ? "disponible" : sold[p.id] ? "vendido" : "sin stock";
+        return { p, stock, status };
+      }),
+    [products, sold]
+  );
+
+  const available = rows.filter((r) => r.status === "disponible");
+  const totals = {
+    pieces: available.reduce((s, r) => s + r.stock, 0),
+    saleValue: available.reduce((s, r) => s + r.stock * r.p.price, 0),
+    invested: available.reduce((s, r) => s + r.stock * (r.p.cost ?? 0), 0),
+    unitsSold: Object.values(sold).reduce((s, x) => s + x.units, 0),
+  };
+
+  const shown = rows.filter((r) => {
+    if (filter !== "todos" && r.status !== filter) return false;
+    if (q && !`${r.p.name} ${r.p.subcategory ?? ""}`.toLowerCase().includes(q.toLowerCase())) return false;
+    return true;
+  });
+
+  if (loading) return <p className="text-[#6e6e73]">Cargando inventario…</p>;
+
+  const stat = (label: string, value: string, note?: string) => (
+    <div className={card}>
+      <p className="text-[13px] font-medium text-[#6e6e73]">{label}</p>
+      <p className="mt-1 break-words text-[22px] font-bold leading-tight tracking-tight sm:text-[28px]">{value}</p>
+      {note && <p className="mt-0.5 text-xs text-[#6e6e73]">{note}</p>}
+    </div>
+  );
+
+  return (
+    <div>
+      {error && <p className="mb-4 text-sm font-medium text-[#d70015]">{error}</p>}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stat("Piezas disponibles", String(totals.pieces), `${available.length} productos`)}
+        {stat("Valor de venta", cop.format(totals.saleValue))}
+        {stat("Invertido en stock", cop.format(totals.invested), "Lo que costó lo disponible")}
+        {stat("Piezas vendidas", String(totals.unitsSold), "Desde el inicio")}
+      </div>
+
+      <div className="relative mt-7">
+        <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e8e93]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+          <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          className="w-full rounded-xl bg-black/[0.06] py-2.5 pl-10 pr-4 text-base outline-none placeholder:text-[#8e8e93] focus:bg-black/[0.09]"
+          placeholder="Buscar"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
+
+      <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5">
+        {FILTERS.map((f) => {
+          const count = f.v === "todos" ? rows.length : rows.filter((r) => r.status === f.v).length;
+          return (
+            <button
+              key={f.v}
+              onClick={() => setFilter(f.v)}
+              aria-pressed={filter === f.v}
+              className={`shrink-0 rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
+                filter === f.v ? "bg-[#1d1d1f] text-white" : "bg-white text-[#1d1d1f]"
+              }`}
+            >
+              {f.label} <span className="opacity-50">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="mt-12 text-center text-[#6e6e73]">No hay productos con este filtro.</p>
+      ) : (
+        <>
+          {/* Celular: lista */}
+          <div className="mt-4 divide-y divide-black/[0.06] overflow-hidden rounded-[20px] bg-white sm:hidden">
+            {shown.map(({ p, stock, status }) => (
+              <div key={p.id} className="flex gap-3 p-3">
+                <div className="h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl bg-[#e8e8ed]">
+                  <Photo p={p} dim={status === "vendido"} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="truncate font-semibold">{p.name}</p>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${badge[status]}`}>{status}</span>
+                  </div>
+                  <p className="text-sm text-[#6e6e73]">
+                    {cop.format(p.price)}
+                    {status === "disponible" && <span>, {stock} {stock === 1 ? "pieza" : "piezas"}</span>}
+                  </p>
+                  <div className="mt-1.5"><Sizes p={p} /></div>
+                  <SoldLine s={sold[p.id]} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Computador: tarjetas */}
+          <div className="mt-4 hidden grid-cols-3 gap-4 sm:grid lg:grid-cols-4">
+            {shown.map(({ p, stock, status }) => (
+              <div key={p.id} className="overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                <div className="relative aspect-square bg-[#e8e8ed]">
+                  <Photo p={p} dim={status === "vendido"} />
+                  <span className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${badge[status]}`}>{status}</span>
+                </div>
+                <div className="p-3.5">
+                  <p className="truncate font-semibold">{p.name}</p>
+                  <p className="text-sm text-[#6e6e73]">
+                    {cop.format(p.price)}
+                    {p.cost ? <span>, costo {cop.format(p.cost)}</span> : null}
+                  </p>
+                  <div className="mt-2"><Sizes p={p} /></div>
+                  <div className="mt-2"><SoldLine s={sold[p.id]} /></div>
+                  {status === "disponible" && stock === 1 && <p className="mt-2 text-xs font-medium text-[#b25000]">Última pieza</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

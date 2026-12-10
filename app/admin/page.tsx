@@ -8,11 +8,23 @@ import EditProducts from "@/components/admin/EditProducts";
 import Inventory from "@/components/admin/Inventory";
 import Accounting from "@/components/admin/Accounting";
 
-const TABS = ["Inventario", "Subir producto", "Editar productos", "Contabilidad"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = [
+  { id: "Inventario", short: "Inventario", icon: "M3 7l9-4 9 4-9 4-9-4z M3 7v10l9 4 9-4V7 M12 11v10" },
+  { id: "Subir producto", short: "Subir", icon: "M12 3a9 9 0 100 18 9 9 0 000-18z M12 8v8 M8 12h8" },
+  { id: "Editar productos", short: "Editar", icon: "M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" },
+  { id: "Contabilidad", short: "Contabilidad", icon: "M5 20V10 M12 20V4 M19 20v-7" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
-// Cubre toda la pantalla para no heredar el estilo oscuro de la tienda
-const shell = "fixed inset-0 z-[80] overflow-y-auto bg-[#eef0f4] text-[#10122b]";
+const shell = "admin isolate fixed inset-0 z-[80] overflow-y-auto bg-[#f5f5f7] text-[#1d1d1f]";
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
 
 export default function AdminPage() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -23,7 +35,7 @@ export default function AdminPage() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <div className={`${shell} p-8`}>Cargando…</div>;
+  if (session === undefined) return <div className={`${shell} p-8 text-[#6e6e73]`}>Cargando…</div>;
   if (!session) return <Login />;
   return <Panel />;
 }
@@ -51,18 +63,20 @@ function Login() {
     setLoading(false);
   }
 
-  const input = "rounded-xl border-2 border-transparent bg-white px-4 py-3 outline-none focus:border-[#2b3bff]";
+  const input = "w-full bg-transparent px-4 py-3.5 text-base outline-none placeholder:text-[#8e8e93]";
 
   return (
     <div className={shell}>
-      <main className="mx-auto max-w-sm px-5 pt-28">
-        <p className="text-4xl font-extrabold tracking-tight">Perzho</p>
-        <p className="mt-1 text-black/60">Panel de administración</p>
-        <form onSubmit={submit} className="mt-8 flex flex-col gap-3">
-          <input className={input} type="email" placeholder="Correo" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <input className={input} type="password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          {error && <p className="text-sm font-medium text-[#c2330a]">{error}</p>}
-          <button disabled={loading} className="rounded-full bg-[#10122b] px-6 py-3.5 font-semibold text-white disabled:opacity-50">
+      <main className="mx-auto max-w-sm px-5 pt-24 text-center">
+        <p className="text-[40px] font-bold tracking-tight">Perzho</p>
+        <p className="mt-1 text-[#6e6e73]">Inicia sesión para administrar la tienda</p>
+        <form onSubmit={submit} className="mt-8 text-left">
+          <div className="overflow-hidden rounded-[14px] bg-white">
+            <input className={`${input} border-b border-black/10`} type="email" placeholder="Correo" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+            <input className={input} type="password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          </div>
+          {error && <p className="mt-3 text-sm font-medium text-[#d70015]">{error}</p>}
+          <button disabled={loading} className="mt-5 w-full rounded-[14px] bg-[#0071e3] py-3.5 text-base font-semibold text-white transition-opacity disabled:opacity-50">
             {loading ? "Entrando…" : "Entrar"}
           </button>
         </form>
@@ -76,40 +90,58 @@ function Panel() {
 
   return (
     <div className={shell}>
-      <div className="sticky top-0 z-10 border-b border-black/5 bg-[#eef0f4]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 pt-4">
-          <p className="text-xl font-extrabold tracking-tight">Perzho</p>
-          <div className="flex items-center gap-2">
-            <a href="/" target="_blank" className="rounded-full px-3 py-1.5 text-sm font-semibold text-black/60 hover:text-black">
-              Ver tienda
-            </a>
-            <button onClick={() => supabase.auth.signOut()} className="rounded-full bg-black/[0.07] px-4 py-1.5 text-sm font-semibold hover:bg-black/10">
-              Salir
-            </button>
+      <header className="sticky top-0 z-20 border-b border-black/10 bg-[#f5f5f7]/80 backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5">
+          <p className="text-[17px] font-semibold tracking-tight">Perzho</p>
+
+          <nav className="hidden rounded-[10px] bg-black/[0.06] p-0.5 sm:flex" aria-label="Secciones">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                aria-current={tab === t.id}
+                className={`rounded-lg px-4 py-1.5 text-[14px] font-medium transition-all ${
+                  tab === t.id ? "bg-white shadow-sm" : "text-[#6e6e73] hover:text-[#1d1d1f]"
+                }`}
+              >
+                {t.id}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-4 text-[15px]">
+            <a href="/" target="_blank" rel="noopener noreferrer" className="text-[#0071e3]">Ver tienda</a>
+            <button onClick={() => supabase.auth.signOut()} className="text-[#0071e3]">Salir</button>
           </div>
         </div>
-        <div className="no-scrollbar mx-auto flex max-w-5xl gap-1 overflow-x-auto px-5 pt-3">
-          {TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              aria-pressed={tab === t}
-              className={`shrink-0 border-b-[3px] px-3 pb-2.5 text-sm font-semibold transition-colors ${
-                tab === t ? "border-[#2b3bff] text-[#10122b]" : "border-transparent text-black/50 hover:text-black"
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
+      </header>
 
-      <main className="mx-auto max-w-5xl px-5 pb-24 pt-8">
+      <main className="mx-auto max-w-5xl px-5 pb-28 pt-6 sm:pb-16">
+        <h1 className="mb-6 text-[32px] font-bold leading-tight tracking-tight sm:text-[40px]">{tab}</h1>
         {tab === "Inventario" && <Inventory />}
         {tab === "Subir producto" && <UploadProduct />}
         {tab === "Editar productos" && <EditProducts />}
         {tab === "Contabilidad" && <Accounting />}
       </main>
+
+      <nav
+        aria-label="Secciones"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-black/10 bg-[#f5f5f7]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+      >
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => { setTab(t.id); window.scrollTo(0, 0); }}
+            aria-current={tab === t.id}
+            className={`flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[10px] font-medium ${
+              tab === t.id ? "text-[#0071e3]" : "text-[#6e6e73]"
+            }`}
+          >
+            <Icon d={t.icon} />
+            {t.short}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

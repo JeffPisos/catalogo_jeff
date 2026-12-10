@@ -42,13 +42,13 @@ export const PRODUCT_SELECT =
   "id, name, description, category_id, subcategory, gender, price, cost, image_url, active, created_at, variants(id, size, stock), product_images(id, url, position)";
 
 export const field =
-  "w-full rounded-xl border-2 border-transparent bg-[#f3f4f7] px-3 py-2.5 outline-none focus:border-[#2b3bff]";
+  "w-full rounded-xl border border-transparent bg-[#f5f5f7] px-3.5 py-3 text-base outline-none placeholder:text-[#8e8e93] focus:border-[#0071e3] focus:bg-white";
 export const btnDark =
-  "rounded-full bg-[#10122b] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40";
+  "rounded-full bg-[#0071e3] px-5 py-2.5 text-[15px] font-semibold text-white transition-all hover:bg-[#0077ed] active:scale-[0.98] disabled:opacity-40";
 export const btnLight =
-  "rounded-full bg-black/[0.07] px-4 py-2.5 text-sm font-semibold hover:bg-black/10 disabled:opacity-40";
-export const card = "rounded-2xl bg-white p-4 sm:p-5";
-export const labelCls = "mb-1.5 block text-sm font-semibold";
+  "rounded-full bg-[#0071e3]/10 px-5 py-2.5 text-[15px] font-semibold text-[#0071e3] transition-all hover:bg-[#0071e3]/15 active:scale-[0.98] disabled:opacity-40";
+export const card = "rounded-[20px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-5";
+export const labelCls = "mb-1.5 block text-[13px] font-medium text-[#6e6e73]";
 
 // Recorta al centro en cuadrado y convierte a WebP
 export async function toSquare(file: File): Promise<Blob> {
