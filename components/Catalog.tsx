@@ -22,12 +22,13 @@ type Product = {
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
 type Tone = { glow: string; a: string; b: string; c: string };
+// glow = color de fondo de la foto; a, b, c = colores del dibujo cuando no hay foto
 const TONES = {
-  zapatos: { glow: "#19e0c8", a: "#ffffff", b: "#ffd23f", c: "#ff3ea5" },
-  accesorios: { glow: "#ffd23f", a: "#ffd23f", b: "#ff3ea5", c: "#ffffff" },
-  camisas: { glow: "#ff3ea5", a: "#ffffff", b: "#ff3ea5", c: "#19e0c8" },
-  hoodies: { glow: "#ff7a2e", a: "#ff3ea5", b: "#111111", c: "#ffffff" },
-  pants: { glow: "#7ee8b8", a: "#19e0c8", b: "#111111", c: "#ffd23f" },
+  zapatos: { glow: "#2a3cff", a: "#f4f1ea", b: "#c6ff1a", c: "#111111" },
+  accesorios: { glow: "#c6ff1a", a: "#f4f1ea", b: "#ff4d1a", c: "#111111" },
+  camisas: { glow: "#ff4d1a", a: "#f4f1ea", b: "#2a3cff", c: "#c6ff1a" },
+  hoodies: { glow: "#111110", a: "#c6ff1a", b: "#f4f1ea", c: "#ff4d1a" },
+  pants: { glow: "#b9b5ac", a: "#2a3cff", b: "#111111", c: "#c6ff1a" },
 } satisfies Record<string, Tone>;
 const FALLBACK: Tone[] = Object.values(TONES);
 
@@ -62,10 +63,10 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`stencil shrink-0 border-2 px-4 py-2 text-sm tracking-wider transition-all duration-200 ${
+      className={`shrink-0 rounded-full border-2 border-[#111] px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-all duration-150 ${
         active
-          ? "-rotate-2 border-[#111] bg-[#ffd23f] text-[#111] shadow-[3px_3px_0_#111]"
-          : "border-white/30 text-white/80 hover:border-white hover:text-white"
+          ? "bg-[#111] text-[#c6ff1a]"
+          : "bg-[#f4f1ea] text-[#111] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#111]"
       }`}
     >
       {children}
@@ -78,8 +79,8 @@ function Line({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`stencil shrink-0 border-b-[3px] pb-0.5 text-sm tracking-wider transition-colors duration-200 ${
-        active ? "border-[#19e0c8] text-white" : "border-transparent text-white/50 hover:text-white"
+      className={`shrink-0 border-b-[3px] pb-0.5 text-xs font-bold uppercase tracking-[0.08em] transition-colors duration-200 ${
+        active ? "border-[#2a3cff] text-[#111]" : "border-transparent text-[#111]/50 hover:text-[#111]"
       }`}
     >
       {children}
@@ -142,9 +143,10 @@ export default function Catalog({ categories, products }: { categories: Category
   return (
     <>
       <div
-        className="sticky top-14 z-30 border-b border-white/10 bg-[#26262a]/90 backdrop-blur-xl transition-transform duration-300 ease-out motion-reduce:transition-none"
+        className="sticky top-14 z-30 border-b-2 border-[#111] bg-[#f4f1ea] transition-transform duration-300 ease-out motion-reduce:transition-none"
         style={{ transform: hidden ? "translateY(calc(-100% - 3.5rem))" : "none" }}
       >
+        <div aria-hidden className="hazard h-1.5" />
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-3">
           <div className="no-scrollbar flex gap-2.5 overflow-x-auto py-1">
             <Pill active={categoryId === null} onClick={() => { setCategoryId(null); setSub(null); }}>Todo</Pill>
@@ -154,6 +156,7 @@ export default function Catalog({ categories, products }: { categories: Category
               </Pill>
             ))}
           </div>
+          <p></p>
           <div className="no-scrollbar flex items-center gap-5 overflow-x-auto">
             {GENDERS.map((g) => (
               <Line key={g.value} active={gender === g.value} onClick={() => setGender(g.value)}>
@@ -161,39 +164,40 @@ export default function Catalog({ categories, products }: { categories: Category
               </Line>
             ))}
             {subcategories.length > 1 && (
-              <div key={`subs-${categoryId}`} className="fade-in flex shrink-0 items-center gap-5">
-                <span aria-hidden className="h-4 w-px bg-white/30" />
+              <div key={`subs-${categoryId}`} className="fade-in flex shrink-0 items-center gap-5" style={{ marginRight: '8px' }}>
+                <span aria-hidden className="h-4 w-px bg-[#111]/30" />
                 <Line active={sub === null} onClick={() => setSub(null)}>Todos los tipos</Line>
+                
                 {subcategories.map((s) => (
                   <Line key={s} active={sub === s} onClick={() => setSub(s)}>{s}</Line>
                 ))}
               </div>
+              
             )}
           </div>
+           <p></p>
         </div>
       </div>
 
       <section className="mx-auto max-w-6xl px-5 pb-20 pt-10">
-        <div className="flex items-baseline justify-between border-b-2 border-dashed border-white/25 pb-3">
-          <h2 className="stencil text-3xl sm:text-4xl">LAS PIEZAS</h2>
-          <p className="text-sm font-bold text-white/60">
-            {filtered.length} {filtered.length === 1 ? "pieza" : "piezas"}
-          </p>
+        <div className="flex items-baseline justify-between border-b-2 border-dashed border-[#111] pb-3">
+          <h2 className="display text-3xl sm:text-4xl">Las piezas</h2>
+          
         </div>
 
         {filtered.length === 0 ? (
           <div className="fade-in py-20 text-center">
-            <p className="stencil text-3xl sm:text-4xl">ESE FILTRO SE QUEDÓ VACÍO</p>
-            <p className="mt-3 text-white/70">Lo que había con esas características ya se fue.</p>
+            <p className="display text-3xl sm:text-4xl">Ese filtro se quedó vacío</p>
+            <p className="mt-3 text-[#111]/70">Lo que había con esas características ya se fue.</p>
             <button
               onClick={reset}
-              className="stencil mt-8 -rotate-2 border-[3px] border-[#111] bg-[#ffd23f] px-7 py-3 text-[#111] shadow-[5px_5px_0_#111]"
+              className="display mt-8 border-2 border-[#111] bg-[#c6ff1a] px-7 py-3 text-[#111] shadow-[5px_5px_0_#111] transition-all hover:-translate-y-0.5"
             >
               Ver todo el catálogo
             </button>
           </div>
         ) : (
-          <div key={`${categoryId}-${gender}-${sub}`} className="mt-9 grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-3">
+          <div key={`${categoryId}-${gender}-${sub}`} className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-3">
             {filtered.map((p, i) => (
               <ProductCard key={p.id} product={p} index={i} tone={toneById.get(p.category_id ?? -1) ?? FALLBACK[0]} />
             ))}
@@ -237,108 +241,134 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
   const kind = kindOf(`${product.subcategory ?? ""} ${product.name}`);
 
   let badge: { text: string; bg: string } | null = null;
-  if (soldOut) badge = { text: "Agotado", bg: "#ffffff" };
-  else if (totalStock === 1) badge = { text: "Pieza única", bg: "#ffd23f" };
-  else if (totalStock <= 3) badge = { text: `Quedan ${totalStock}`, bg: "#19e0c8" };
-  else if (isNew) badge = { text: "Nuevo", bg: "#ff3ea5" };
+  if (soldOut) badge = null; // el sello "Agotado" ya lo indica
+  else if (totalStock === 1) badge = { text: "Pieza única", bg: "rgba(240, 225, 160, 0.95)" };
+  else if (totalStock <= 3) badge = { text: `Quedan ${totalStock}`, bg: "rgba(240, 225, 160, 0.95)" };
+  else if (isNew) badge = { text: "Nuevo", bg: "#c6ff1a" };
 
   const message =
     `Hola, quiero pedir:\n${product.name}` +
     (needsSize && chosen ? `\nTalla: ${chosen}` : "") +
     `\nPrecio: ${cop.format(product.price)}`;
   const href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
-  const btn = "stencil mt-4 block w-full px-4 py-3 text-center text-base transition-all duration-200";
+  const btn = "mt-4 block w-full border-2 px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.12em] transition-colors duration-150";
+  // leve inclinación distinta para cada etiqueta
+  const tilt = [-1.5, 1.2, -0.6, 2, -1][index % 5];
+  const code = product.id.replace(/-/g, "").slice(0, 6).toUpperCase();
 
   return (
     <article
       ref={ref}
-      className={`reveal group flex flex-col ${shown ? "in" : ""}`}
+      className={`reveal ${shown ? "in" : ""}`}
       style={{ transitionDelay: `${(index % 3) * 80}ms` }}
     >
-      <div className="relative aspect-square overflow-hidden rounded-xl border-2 border-[#111] bg-[#1d1d21] shadow-[6px_6px_0_#111] transition-transform duration-300 group-hover:-translate-y-1 group-hover:-rotate-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:rotate-0">
-        <Link href={`/producto/${product.id}`} aria-label={`Ver ${product.name}`} className="absolute inset-0 z-10" />
-        <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 42%, ${tone.glow}66, transparent 66%)` }} />
-        {product.image_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={product.image_url}
-            alt={product.name}
-            loading="lazy"
-            className={`relative h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none ${soldOut ? "opacity-50" : ""}`}
-          />
-        ) : (
-          <div className="absolute inset-0 grid place-items-center p-[14%]">
-            <Art
-              kind={kind}
-              a={tone.a}
-              b={tone.b}
-              c={tone.c}
-              className={`w-full drop-shadow-[0_10px_8px_rgba(0,0,0,0.45)] transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${
-                kind === "shoe" ? "-rotate-12" : ""
-              } ${soldOut ? "opacity-50" : ""}`}
-            />
-          </div>
-        )}
-        {badge && (
-          <span
-            className="stencil absolute left-3 top-3 -rotate-6 border-2 border-[#111] px-2.5 py-1 text-xs text-[#111]"
-            style={{ background: badge.bg }}
-          >
-            {badge.text}
-          </span>
-        )}
-      </div>
-
-      <div className="mt-4 flex items-start justify-between gap-3">
-        <h3 className="stencil text-xl leading-tight sm:text-2xl">
-  <Link href={`/producto/${product.id}`} className="hover:underline">{product.name}</Link>
-</h3>
-        <p className="stencil shrink-0 text-xl text-[#ffd23f] sm:text-2xl">{cop.format(product.price)}</p>
-      </div>
-      {product.description && (
-        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-white/60">{product.description}</p>
-      )}
-
-      {needsSize && !soldOut && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {variants.map((v) => {
-            const out = v.stock <= 0;
-            const active = chosen === v.size;
-            return (
-              <button
-                key={v.id}
-                disabled={out}
-                onClick={() => setSelected(v.size)}
-                aria-pressed={active}
-                className={`stencil grid h-10 min-w-10 place-items-center border-2 px-2 text-sm transition-all duration-150 ${
-                  out
-                    ? "cursor-not-allowed border-white/15 text-white/25 line-through"
-                    : active
-                    ? "-rotate-3 scale-110 border-[#111] bg-[#19e0c8] text-[#111] shadow-[2px_2px_0_#111]"
-                    : "border-white/40 hover:border-white"
-                }`}
-              >
-                {v.size}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {soldOut ? (
-        <span className={`${btn} cursor-not-allowed border-2 border-white/20 text-white/35`}>Agotado</span>
-      ) : canOrder ? (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${btn} -rotate-1 border-[3px] border-[#111] bg-[#ffd23f] text-[#111] shadow-[4px_4px_0_#111] hover:-translate-y-0.5 hover:rotate-0 hover:shadow-[6px_6px_0_#111]`}
+      <div className="tag flex h-full flex-col px-2.5 pb-3 pt-7 sm:px-3.5" style={{ transform: `rotate(${tilt}deg)` }}>
+        <div
+          className="halftone group relative aspect-[4/5] overflow-hidden border-2 border-[#111]"
+          style={{ background: tone.glow }}
         >
-          Pedir por WhatsApp
-        </a>
-      ) : (
-        <span className={`${btn} cursor-not-allowed border-2 border-white/20 text-white/40`}>Elige una talla</span>
-      )}
+          <Link href={`/producto/${product.id}`} aria-label={`Ver ${product.name}`} className="absolute inset-0 z-10" />
+          {product.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={product.image_url}
+              alt={product.name}
+              loading="lazy"
+              className={`relative h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${soldOut ? "grayscale" : ""}`}
+            />
+          ) : (
+            <div className="absolute inset-0 grid place-items-center p-[14%]">
+              <Art
+                kind={kind}
+                a={tone.a}
+                b={tone.b}
+                c={tone.c}
+                className={`w-full drop-shadow-[5px_5px_0_#111] transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${
+                  kind === "shoe" ? "-rotate-12" : ""
+                } ${soldOut ? "grayscale" : ""}`}
+              />
+            </div>
+          )}
+
+          <span className="tape absolute -left-1.5 top-3 z-20 -rotate-6 px-3 py-1 text-[0.65rem] font-bold tracking-[0.1em] text-[#111] sm:px-4">
+            #{code}
+          </span>
+          {badge && (
+            <span
+              className="absolute bottom-2 right-2 z-20 rotate-3 border-2 border-[#111] px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.06em] text-[#111]"
+              style={{ background: badge.bg }}
+            >
+              {badge.text}
+            </span>
+          )}
+          {soldOut && (
+            <span className="stamp stamp-in display absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 px-3 py-1 text-xl sm:text-3xl">
+              <span className="inline-block -rotate-12">Agotado</span>
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-1 flex-col px-0.5 pt-3">
+          {product.subcategory && (
+            <p className="text-[0.65rem] uppercase tracking-[0.18em] text-[#111]/60">{product.subcategory}</p>
+          )}
+          <h3 className="display mt-1 text-base leading-[1.05] sm:text-xl">
+            <Link href={`/producto/${product.id}`} className="hover:underline">{product.name}</Link>
+          </h3>
+          {product.description && (
+            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#111]/65">{product.description}</p>
+          )}
+
+          {needsSize && !soldOut && (
+            <div className="mt-3">
+              <p className="mb-1.5 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#111]/60">Talla</p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {variants.map((v) => {
+                  const out = v.stock <= 0;
+                  const active = chosen === v.size;
+                  return (
+                    <button
+                      key={v.id}
+                      disabled={out}
+                      onClick={() => setSelected(v.size)}
+                      aria-pressed={active}
+                      className={`grid h-9 min-w-9 place-items-center border-2 px-1.5 text-xs font-bold transition-all duration-150 ${
+                        out
+                          ? "cursor-not-allowed border-[#111]/15 text-[#111]/25 line-through"
+                          : active
+                          ? "border-[#111] bg-[#c6ff1a] text-[#111] shadow-[2px_2px_0_#111]"
+                          : "border-[#111]/40 hover:border-[#111]"
+                      }`}
+                    >
+                      {v.size}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-auto flex items-end justify-between gap-2 border-t-2 border-dashed border-[#111] pt-3">
+            <p className="display text-lg leading-none sm:text-2xl">{cop.format(product.price)}</p>
+            <span aria-hidden className="barcode hidden shrink-0 sm:block" />
+          </div>
+
+          {soldOut ? (
+            <span className={`${btn} cursor-not-allowed border-[#111]/20 text-[#111]/35`}>Agotado</span>
+          ) : canOrder ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#c6ff1a] hover:text-[#111]`}
+            >
+              Pedir por WhatsApp
+            </a>
+          ) : (
+            <span className={`${btn} cursor-not-allowed border-[#111]/25 text-[#111]/45`}>Elige una talla</span>
+          )}
+        </div>
+      </div>
     </article>
   );
 }

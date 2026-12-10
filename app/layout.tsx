@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Rock_Salt, Allerta_Stencil, Hanken_Grotesk } from "next/font/google";
+import { Archivo_Black, Space_Mono } from "next/font/google";
 import "./globals.css";
 
-const spray = Rock_Salt({ subsets: ["latin"], weight: "400", variable: "--font-spray" });
-const stencil = Allerta_Stencil({ subsets: ["latin"], weight: "400", variable: "--font-stencil" });
-const sans = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-sans" });
+// Estilo "Bodega": títulos pesados + texto monoespaciado de etiqueta
+const display = Archivo_Black({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const mono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: "Perzho",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body className={`${spray.variable} ${stencil.variable} ${sans.variable}`}>{children}</body>
+      <body className={`${display.variable} ${mono.variable}`}>{children}</body>
     </html>
   );
 }

@@ -33,57 +33,70 @@ async function CatalogData() {
 }
 
 const sticker =
-  "stencil -rotate-2 border-[3px] border-[#111] bg-[#ffd23f] text-[#111] shadow-[5px_5px_0_#111] transition-all duration-200 hover:-translate-y-0.5 hover:rotate-0 hover:shadow-[7px_7px_0_#111]";
+  "display border-2 border-[#111] bg-[#c6ff1a] text-[#111] shadow-[5px_5px_0_#111] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_#111]";
+
+const TICKER = [
+  "Nuevo drop cada semana",
+  "Piezas únicas · 1 de 1",
+  "Pide por WhatsApp",
+  "Tenis, ropa deportiva y streetwear",
+  "Envíos a todo el país",
+];
 
 export default function Home() {
   return (
     <>
-      <header className="sticky top-0 z-40 h-14 border-b border-white/10 bg-[#26262a]/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 h-14 border-b-[3px] border-[#c6ff1a] bg-[#111110]">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-5">
-          <span className="spray -rotate-2 text-2xl text-[#ff3ea5] [text-shadow:0_0_14px_#ff3ea588]">perzho</span>
+          <span className="display -rotate-2 bg-[#c6ff1a] px-2 text-2xl text-[#111]">perzho</span>
           <a
             href={`https://wa.me/${WHATSAPP}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${sticker} px-4 py-1.5 text-sm`}
+            className="display border-2 border-[#c6ff1a] px-4 py-1.5 text-sm text-[#c6ff1a] transition-colors hover:bg-[#c6ff1a] hover:text-[#111]"
           >
             Escríbenos
           </a>
         </div>
       </header>
 
+      
+
       <main>
-        <section className="relative overflow-hidden px-5 pb-20 pt-12 sm:pt-16">
+        <section className="relative overflow-hidden px-5 pb-16 pt-12 sm:pt-20">
           <div
             aria-hidden
-            className="absolute -right-[10%] top-[2%] h-[70vw] max-h-[640px] w-[70vw] max-w-[640px] rounded-full bg-[radial-gradient(circle,#19e0c866,transparent_68%)]"
-          />
-          <div aria-hidden className="float absolute right-[3%] top-[22%] hidden w-[36%] max-w-md lg:block">
-            <Art kind="shoe" a="#ffffff" b="#ffd23f" c="#ff3ea5" className="w-full drop-shadow-[0_18px_14px_rgba(0,0,0,0.5)]" />
+            className="display outline-word pointer-events-none absolute -bottom-[0.18em] -right-[2%] select-none whitespace-nowrap text-[clamp(6rem,22vw,20rem)] leading-[0.8]"
+          >
+            CHIMBA
+          </div>
+          <div aria-hidden className="float absolute right-[4%] top-[14%] hidden w-[34%] max-w-md lg:block">
+            <Art kind="shoe" a="#f4f1ea" b="#c6ff1a" c="#2a3cff" className="w-full drop-shadow-[8px_8px_0_#111]" />
           </div>
 
           <div className="relative mx-auto max-w-6xl">
-            <div className="relative inline-block -rotate-3">
-              <h1 className="spray spray-in text-[clamp(4.5rem,21vw,13rem)] leading-[1.15] text-[#ff3ea5] [text-shadow:0_0_26px_#ff3ea5aa]">
+            <h1 className="display rise text-[clamp(3rem,10vw,7rem)] leading-[0.85] tracking-tight">
+              Inventario
+              <br />
+              <mark className="mt-2 inline-block -rotate-2 bg-[#c6ff1a] px-[0.15em] text-[#111] shadow-[6px_6px_0_#111]">
                 perzho
-              </h1>
-              <span aria-hidden className="drip absolute left-[11%] top-[84%] h-14 w-2.5 rounded-full bg-gradient-to-b from-[#ff3ea5] to-transparent" style={{ animationDelay: "1.1s" }} />
-              <span aria-hidden className="drip absolute left-[43%] top-[88%] h-24 w-2 rounded-full bg-gradient-to-b from-[#ff3ea5] to-transparent" style={{ animationDelay: "1.4s" }} />
-              <span aria-hidden className="drip absolute left-[72%] top-[82%] h-10 w-2.5 rounded-full bg-gradient-to-b from-[#ff3ea5] to-transparent" style={{ animationDelay: "1.7s" }} />
-            </div>
+              </mark>
+            </h1>
 
-            <p className="stencil rise mt-10 text-xl tracking-widest sm:text-3xl" style={{ animationDelay: "600ms" }}>
-              TENIS, ROPA DEPORTIVA Y STREETWEAR
-            </p>
-            <p className="rise mt-4 max-w-md text-lg text-white/75" style={{ animationDelay: "750ms" }}>
-              Una sola pieza de cada una. Si te gusta, pídela antes de que se vaya.
-            </p>
+            <div className="rise mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-bold uppercase tracking-[0.08em]" style={{ animationDelay: "300ms" }}>
+              <span>Tenis</span>
+              <span className="text-[#ff4d1a]">◆</span>
+              <span>Ropa deportiva</span>
+              <span className="text-[#ff4d1a]">◆</span>
+              <span>Streetwear</span>
+            </div>
+            
             <a
               href="#catalogo"
               className={`${sticker} rise mt-8 inline-block px-8 py-4 text-lg`}
-              style={{ animationDelay: "900ms" }}
+              style={{ animationDelay: "600ms" }}
             >
-              Ver las piezas
+              Best sellers
             </a>
           </div>
         </section>
@@ -91,9 +104,9 @@ export default function Home() {
         <div id="catalogo" className="scroll-mt-14">
           <Suspense
             fallback={
-              <div className="mx-auto grid max-w-6xl grid-cols-2 gap-5 px-5 pt-10 lg:grid-cols-3">
+              <div className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-5 pt-10 lg:grid-cols-3">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="aspect-square animate-pulse rounded-xl bg-white/[0.06]" />
+                  <div key={i} className="aspect-[4/5] animate-pulse border-2 border-[#111]/20 bg-[#f4f1ea]/60" />
                 ))}
               </div>
             }
@@ -103,21 +116,26 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="px-5 pb-12 pt-6 text-center">
-        <div className="mx-auto max-w-3xl border-t-2 border-dashed border-white/25 pt-14">
-          <p className="stencil text-4xl leading-tight sm:text-6xl">¿NO VES TU TALLA?</p>
-          <p className="mx-auto mt-4 max-w-md text-lg text-white/75">
+      <footer className="border-t-[3px] border-[#111] bg-[#111110] px-5 pb-12 pt-14 text-center text-[#f4f1ea]">
+        <div className="mx-auto max-w-3xl">
+          <p className="display text-4xl leading-tight sm:text-6xl">
+            ¿No ves tu <span className="bg-[#c6ff1a] px-2 text-[#111]">talla</span>?
+          </p>
+          <p className="mx-auto mt-5 max-w-md text-base text-[#f4f1ea]/75">
             Escríbenos y la buscamos. Casi todo llega en una sola pieza.
           </p>
           <a
             href={`https://wa.me/${WHATSAPP}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${sticker} mt-8 inline-block px-8 py-4 text-lg`}
+            className="display mt-8 inline-block border-2 border-[#c6ff1a] bg-[#c6ff1a] px-8 py-4 text-lg text-[#111] shadow-[5px_5px_0_#f4f1ea] transition-all hover:-translate-y-0.5"
           >
             Escribir por WhatsApp
           </a>
-          <p className="spray mt-14 -rotate-3 text-3xl text-[#ff3ea5]/70">perzho</p>
+          <div className="mt-14 flex items-center justify-between border-t-2 border-dashed border-[#f4f1ea]/25 pt-6 text-xs uppercase tracking-[0.1em] text-[#f4f1ea]/60">
+            <span>© perzho</span>
+            <span>Reventa · piezas únicas</span>
+          </div>
         </div>
       </footer>
     </>
