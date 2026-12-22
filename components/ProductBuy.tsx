@@ -107,7 +107,7 @@ export default function ProductBuy({
                     out
                       ? "cursor-not-allowed border-[#111]/15 text-[#111]/25 line-through"
                       : active
-                      ? "-rotate-3 border-[#111] bg-[#c6ff1a] text-[#111] shadow-[3px_3px_0_#111]"
+                      ? "-rotate-3 border-[#111] bg-[#60BCBE] text-[#111] shadow-[3px_3px_0_#111]"
                       : "border-[#111]/40 hover:border-[#111]"
                   }`}
                 >
@@ -126,7 +126,7 @@ export default function ProductBuy({
               href={askHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#c6ff1a] hover:text-[#111]`}
+              className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#60BCBE] hover:text-[#111]`}
             >
               Preguntar
             </a>
@@ -139,7 +139,7 @@ export default function ProductBuy({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#c6ff1a] hover:text-[#111]`}
+            className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#60BCBE] hover:text-[#111]`}
           >
             Pedir por WhatsApp
           </a>

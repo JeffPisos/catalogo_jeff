@@ -54,16 +54,16 @@ async function getProduct(id: string): Promise<Product | null> {
 export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
-      <header className="sticky top-0 z-40 h-14 border-b-[3px] border-[#c6ff1a] bg-[#111110]">
+      <header className="sticky top-0 z-40 h-14 border-b-[3px] border-[#60BCBE] bg-[#111110]">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-5">
-          <Link href="/" className="display -rotate-2 bg-[#c6ff1a] px-2 text-2xl text-[#111]">
+          <Link href="/" className="display -rotate-2 bg-[#60BCBE] px-2 text-2xl text-[#111]">
             perzho
           </Link>
           <a
             href={`https://wa.me/${WHATSAPP}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="display border-2 border-[#c6ff1a] px-4 py-1.5 text-sm text-[#c6ff1a] transition-colors hover:bg-[#c6ff1a] hover:text-[#111]"
+            className="display border-2 border-[#60BCBE] px-4 py-1.5 text-sm text-[#60BCBE] transition-colors hover:bg-[#60BCBE] hover:text-[#111]"
           >
             Escríbenos
           </a>
@@ -120,7 +120,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
             <Art
               kind={kind}
               a="#f4f1ea"
-              b="#c6ff1a"
+              b="#60BCBE"
               c="#111111"
               className={`w-full drop-shadow-[6px_6px_0_#111] ${kind === "shoe" ? "-rotate-12" : ""}`}
             />

@@ -59,7 +59,7 @@ export default function EditProducts() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold">{p.name}</p>
                   <p className="text-sm text-black/60">
-                    {cop.format(p.price)}, {stock} {stock === 1 ? "pieza" : "piezas"}
+                    {p.coming_soon ? "Por llegar" : <>{cop.format(p.price)}, {stock} {stock === 1 ? "pieza" : "piezas"}</>}
                     {!p.active && <span className="ml-2 rounded-full bg-[#ffe3a3] px-2 py-0.5 text-xs font-bold text-[#6b4500]">Oculto</span>}
                   </p>
                 </div>
@@ -262,7 +262,10 @@ function ProductEditor({ product, categories, onChange }: { product: AdminProduc
           )}
         </div>
       </section>
-
+      
+      {product.coming_soon ? (
+  <Arrived product={product} busy={busy} run={run} />
+) : (
       <section>
         <h3 className="mb-3 font-extrabold">Tallas, stock y ventas</h3>
         <div className="flex flex-col gap-3">
@@ -273,6 +276,7 @@ function ProductEditor({ product, categories, onChange }: { product: AdminProduc
         </div>
         <AddSize product={product} categoryName={category?.name ?? ""} busy={busy} run={run} />
       </section>
+      )}
 
       {msg && <p className={`text-sm font-semibold ${msg.ok ? "text-[#0b7a4d]" : "text-[#c2330a]"}`}>{msg.text}</p>}
 
@@ -408,5 +412,56 @@ function AddSize({ product, categoryName, busy, run }: { product: AdminProduct; 
         Agregar talla
       </button>
     </div>
+  );
+}
+function Arrived({ product, busy, run }: { product: AdminProduct; busy: boolean; run: Run }) {
+  const sizes = product.expected_sizes ?? [];
+  const [price, setPrice] = useState("");
+  const [cost, setCost] = useState("");
+  const [qty, setQty] = useState<Record<string, string>>(Object.fromEntries(sizes.map((s) => [s, "1"])));
+
+  const publish = () =>
+    run(async () => {
+      if (num(price) <= 0) throw new Error("Falta el precio de venta.");
+      if (sizes.length === 0) throw new Error("Esta pieza no tiene tallas. Agrégalas borrando y subiéndola otra vez.");
+      ck(
+        await supabase.from("variants").insert(
+          sizes.map((size) => ({ product_id: product.id, size, stock: parseInt(qty[size], 10) || 0 }))
+        )
+      );
+      ck(
+        await supabase
+          .from("products")
+          .update({ price: num(price), cost: num(cost), coming_soon: false, expected_sizes: [] })
+          .eq("id", product.id)
+      );
+    }, "Listo: la pieza ya está disponible en el catálogo.");
+
+  return (
+    <section className="rounded-2xl bg-[#e8f1fd] p-4">
+      <h3 className="font-extrabold">Esta pieza está por llegar</h3>
+      <p className="mt-1 text-sm text-[#6e6e73]">Cuando llegue, completa estos datos y publícala.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className={labelCls}>Precio de venta (COP)</label>
+          <input className={`${field} bg-white`} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+        </div>
+        <div>
+          <label className={labelCls}>Lo que costó (COP)</label>
+          <input className={`${field} bg-white`} inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} />
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        {sizes.map((s) => (
+          <div key={s} className="flex items-center gap-2">
+            <span className="font-bold">{s}</span>
+            <input type="number" min={0} value={qty[s] ?? "1"} aria-label={`Cantidad talla ${s}`}
+              onChange={(e) => setQty((p) => ({ ...p, [s]: e.target.value }))}
+              className="h-10 w-16 rounded-lg bg-white text-center font-semibold outline-none" />
+          </div>
+        ))}
+      </div>
+      <button disabled={busy} onClick={publish} className={`${btnDark} mt-5`}>Ya llegó, publicar</button>
+    </section>
   );
 }

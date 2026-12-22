@@ -33,13 +33,15 @@ export type AdminProduct = {
   cost: number | null;
   image_url: string | null;
   active: boolean;
+  coming_soon: boolean;
+  expected_sizes: string[] | null;
   created_at: string;
   variants: Variant[];
   product_images: { id: string; url: string; position: number }[];
 };
 
 export const PRODUCT_SELECT =
-  "id, name, description, category_id, subcategory, gender, price, cost, image_url, active, created_at, variants(id, size, stock), product_images(id, url, position)";
+  "id, name, description, category_id, subcategory, gender, price, cost, image_url, active, coming_soon, expected_sizes, created_at, variants(id, size, stock), product_images(id, url, position)";
 
 export const field =
   "w-full rounded-xl border border-transparent bg-[#f5f5f7] px-3.5 py-3 text-base outline-none placeholder:text-[#8e8e93] focus:border-[#0071e3] focus:bg-white";

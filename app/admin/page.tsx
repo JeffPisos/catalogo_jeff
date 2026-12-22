@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import UploadProduct from "@/components/admin/UploadProduct";
@@ -87,10 +87,16 @@ function Login() {
 
 function Panel() {
   const [tab, setTab] = useState<Tab>("Inventario");
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  function go(id: Tab) {
+    setTab(id);
+    shellRef.current?.scrollTo({ top: 0 });
+  }
 
   return (
-    <div className={shell}>
-      <header className="sticky top-0 z-20 border-b border-black/10 bg-[#f5f5f7]/80 backdrop-blur-xl backdrop-saturate-150">
+    <div ref={shellRef} className={shell}>
+      <header className="border-b border-black/10 bg-[#f5f5f7] sm:sticky sm:top-0 sm:z-20">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5">
           <p className="text-[17px] font-semibold tracking-tight">Perzho</p>
 
@@ -98,7 +104,7 @@ function Panel() {
             {TABS.map((t) => (
               <button
                 key={t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => go(t.id)}
                 aria-current={tab === t.id}
                 className={`rounded-lg px-4 py-1.5 text-[14px] font-medium transition-all ${
                   tab === t.id ? "bg-white shadow-sm" : "text-[#6e6e73] hover:text-[#1d1d1f]"
@@ -110,38 +116,36 @@ function Panel() {
           </nav>
 
           <div className="flex items-center gap-4 text-[15px]">
-            <a href="/" target="_blank" rel="noopener noreferrer" className="text-[#0071e3]">Ver tienda</a>
+            <a href="/" className="text-[#0071e3]">Ver tienda</a>
             <button onClick={() => supabase.auth.signOut()} className="text-[#0071e3]">Salir</button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 pb-28 pt-6 sm:pb-16">
+      <div className="sticky top-0 z-20 border-b border-black/10 bg-[#f5f5f7] px-5 py-2.5 sm:hidden">
+        <nav aria-label="Secciones" className="grid grid-cols-4 rounded-[10px] bg-black/[0.06] p-0.5">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => go(t.id)}
+              aria-current={tab === t.id}
+              className={`rounded-lg py-1.5 text-[12px] font-medium transition-all ${
+                tab === t.id ? "bg-white shadow-sm" : "text-[#6e6e73]"
+              }`}
+            >
+              {t.short}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <main className="mx-auto max-w-5xl px-5 pb-16 pt-6">
         <h1 className="mb-6 text-[32px] font-bold leading-tight tracking-tight sm:text-[40px]">{tab}</h1>
         {tab === "Inventario" && <Inventory />}
         {tab === "Subir producto" && <UploadProduct />}
         {tab === "Editar productos" && <EditProducts />}
         {tab === "Contabilidad" && <Accounting />}
       </main>
-
-      <nav
-        aria-label="Secciones"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-black/10 bg-[#f5f5f7]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
-      >
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => { setTab(t.id); window.scrollTo(0, 0); }}
-            aria-current={tab === t.id}
-            className={`flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[10px] font-medium ${
-              tab === t.id ? "text-[#0071e3]" : "text-[#6e6e73]"
-            }`}
-          >
-            <Icon d={t.icon} />
-            {t.short}
-          </button>
-        ))}
-      </nav>
     </div>
   );
 }

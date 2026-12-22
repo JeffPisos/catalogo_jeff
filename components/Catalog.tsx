@@ -17,6 +17,8 @@ type Product = {
   image_url: string | null;
   created_at: string;
   variants: Variant[];
+  coming_soon: boolean;
+  expected_sizes: string[] | null;
 };
 
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
@@ -24,11 +26,11 @@ const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 type Tone = { glow: string; a: string; b: string; c: string };
 // glow = color de fondo de la foto; a, b, c = colores del dibujo cuando no hay foto
 const TONES = {
-  zapatos: { glow: "#2a3cff", a: "#f4f1ea", b: "#c6ff1a", c: "#111111" },
-  accesorios: { glow: "#c6ff1a", a: "#f4f1ea", b: "#ff4d1a", c: "#111111" },
-  camisas: { glow: "#ff4d1a", a: "#f4f1ea", b: "#2a3cff", c: "#c6ff1a" },
-  hoodies: { glow: "#111110", a: "#c6ff1a", b: "#f4f1ea", c: "#ff4d1a" },
-  pants: { glow: "#b9b5ac", a: "#2a3cff", b: "#111111", c: "#c6ff1a" },
+  zapatos: { glow: "#2a3cff", a: "#f4f1ea", b: "#60BCBE", c: "#111111" },
+  accesorios: { glow: "#60BCBE", a: "#f4f1ea", b: "#ff4d1a", c: "#111111" },
+  camisas: { glow: "#ff4d1a", a: "#f4f1ea", b: "#2a3cff", c: "#60BCBE" },
+  hoodies: { glow: "#111110", a: "#60BCBE", b: "#f4f1ea", c: "#ff4d1a" },
+  pants: { glow: "#b9b5ac", a: "#2a3cff", b: "#111111", c: "#60BCBE" },
 } satisfies Record<string, Tone>;
 const FALLBACK: Tone[] = Object.values(TONES);
 
@@ -69,7 +71,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       className={`shrink-0 rounded-full border-2 border-[#111] px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-all duration-150 ${
         active
-          ? "bg-[#111] text-[#c6ff1a]"
+          ? "bg-[#111] text-[#60BCBE]"
           : "bg-[#f4f1ea] text-[#111] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#111]"
       }`}
     >
@@ -87,7 +89,7 @@ function Line({
       aria-pressed={active}
       className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors duration-150 ${
         active
-          ? "bg-[#111] text-[#c6ff1a]"
+          ? "bg-[#111] text-[#60BCBE]"
           : `text-[#111]/60 hover:bg-[#111]/5 hover:text-[#111] ${outline ? "ring-1 ring-[#111]/15" : ""}`
       }`}
     >
@@ -142,9 +144,11 @@ export default function Catalog({
   // Disponibles arriba (como venían: lo más nuevo primero).
   // Vendidos abajo, del vendido más recientemente al más antiguo.
   const isSoldOut = (p: Product) => (p.variants ?? []).reduce((n, v) => n + v.stock, 0) === 0;
-  const available = filtered.filter((p) => !isSoldOut(p));
+  const coming = filtered.filter((p) => p.coming_soon);
+  const regular = filtered.filter((p) => !p.coming_soon);
+  const available = regular.filter((p) => !isSoldOut(p));
   const soldDate = (p: Product) => new Date(lastSold[p.id] ?? p.created_at).getTime();
-  const sold = filtered.filter(isSoldOut).sort((a, b) => soldDate(b) - soldDate(a));
+  const sold = regular.filter(isSoldOut).sort((a, b) => soldDate(b) - soldDate(a));
 
   function reset() {
     setCategoryId(null);
@@ -178,10 +182,7 @@ export default function Catalog({
       </div>
 
       <section className="mx-auto max-w-6xl px-5 pb-20 pt-10">
-        <div className="flex items-baseline justify-between border-b-2 border-dashed border-[#111] pb-3">
-          <h2 className="display text-3xl sm:text-4xl">Las piezas</h2>
-          
-        </div>
+        
 
         {filtered.length === 0 ? (
           <div className="fade-in py-20 text-center">
@@ -189,7 +190,7 @@ export default function Catalog({
             <p className="mt-3 text-[#111]/70">Lo que había con esas características ya se fue.</p>
             <button
               onClick={reset}
-              className="display mt-8 border-2 border-[#111] bg-[#c6ff1a] px-7 py-3 text-[#111] shadow-[5px_5px_0_#111] transition-all hover:-translate-y-0.5"
+              className="display mt-8 border-2 border-[#111] bg-[#60BCBE] px-7 py-3 text-[#111] shadow-[5px_5px_0_#111] transition-all hover:-translate-y-0.5"
             >
               Ver todo el catálogo
             </button>
@@ -203,7 +204,21 @@ export default function Catalog({
                 ))}
               </div>
             )}
-
+            {coming.length > 0 && (
+              <>
+                <div className="mt-20 border-b-2 border-dashed border-[#111] pb-3">
+                  <h2 className="display text-2xl sm:text-3xl">Por llegar</h2>
+                  <p className="mt-1 text-xs font-bold uppercase tracking-[0.08em] text-[#111]/60">
+                    Pide que te avisen cuando lleguen
+                  </p>
+                </div>
+                <div className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-6 pt-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+                  {coming.map((p) => (
+                    <ComingCard key={p.id} product={p} tone={toneById.get(p.category_id ?? -1) ?? FALLBACK[0]} />
+                  ))}
+                </div>
+              </>
+            )}
             {sold.length > 0 && (
               <>
                 <div className="mt-20 flex items-baseline justify-between border-b-2 border-dashed border-[#111] pb-3">
@@ -262,7 +277,7 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
   if (soldOut) badge = null; // el sello "Agotado" ya lo indica
   else if (totalStock === 1) badge = { text: "Pieza única", bg: "rgba(240, 225, 160, 0.95)" };
   else if (totalStock <= 3) badge = { text: `Quedan ${totalStock}`, bg: "rgba(240, 225, 160, 0.95)" };
-  else if (isNew) badge = { text: "Nuevo", bg: "#c6ff1a" };
+  else if (isNew) badge = { text: "Nuevo", bg: "#60BCBE" };
 
   const message =
     `Hola, quiero pedir:\n${product.name}` +
@@ -355,7 +370,7 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
                         out
                           ? "cursor-not-allowed border-[#111]/15 text-[#111]/25 line-through"
                           : active
-                          ? "border-[#111] bg-[#c6ff1a] text-[#111] shadow-[2px_2px_0_#111]"
+                          ? "border-[#111] bg-[#60BCBE] text-[#111] shadow-[2px_2px_0_#111]"
                           : "border-[#111]/40 hover:border-[#111]"
                       }`}
                     >
@@ -377,7 +392,7 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
               href={askHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={`${btn} border-[#111] bg-[#f4f1ea] text-[#111] hover:bg-[#c6ff1a]`}
+              className={`${btn} border-[#111] bg-[#f4f1ea] text-[#111] hover:bg-[#60BCBE]`}
             >
               ¿Hay en otra talla?
             </a>
@@ -386,13 +401,77 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#c6ff1a] hover:text-[#111]`}
+              className={`${btn} border-[#111] bg-[#111] text-[#f4f1ea] hover:bg-[#60BCBE] hover:text-[#111]`}
             >
               Pedir por WhatsApp
             </a>
           ) : (
             <span className={`${btn} cursor-not-allowed border-[#111]/25 text-[#111]/45`}>Elige una talla</span>
           )}
+        </div>
+      </div>
+    </article>
+  );
+}
+function ComingCard({ product, tone }: { product: Product; tone: Tone }) {
+  const sizes = product.expected_sizes ?? [];
+  const [selected, setSelected] = useState<string | null>(null);
+  const chosen = selected ?? (sizes.length === 1 ? sizes[0] : null);
+
+  const message =
+    `Hola, quiero que me avisen cuando llegue esta pieza:\n${product.name}` +
+    (chosen ? `\nTalla: ${chosen}` : "");
+  const href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
+
+  return (
+    <article className="w-[74%] shrink-0 snap-start sm:w-auto">
+      <div className="tag flex h-full flex-col p-2.5 sm:p-3.5">
+        <div className="relative aspect-square overflow-hidden border-2 border-[#111]" style={{ background: tone.glow }}>
+          {product.image_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover" />
+          )}
+          <span className="absolute left-2 top-2 -rotate-3 border-2 border-[#111] bg-[#60BCBE] px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#111]">
+            Por llegar
+          </span>
+        </div>
+
+        <div className="flex flex-1 flex-col pt-3">
+          <h3 className="display text-base leading-[1.05] sm:text-xl">{product.name}</h3>
+
+          {sizes.length > 0 && (
+            <div className="mt-3">
+              <p className="mb-1.5 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#111]/60">
+                Tallas que llegan
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {sizes.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setSelected(s)}
+                    aria-pressed={chosen === s}
+                    className={`grid h-9 min-w-9 place-items-center border-2 px-1.5 text-xs font-bold transition-all duration-150 ${
+                      chosen === s
+                        ? "border-[#111] bg-[#60BCBE] text-[#111] shadow-[2px_2px_0_#111]"
+                        : "border-[#111]/40 hover:border-[#111]"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-auto block w-full border-2 border-[#111] bg-[#111] px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.12em] text-[#f4f1ea] transition-colors hover:bg-[#60BCBE] hover:text-[#111]"
+            style={{ marginTop: "1rem" }}
+          >
+            Avísame cuando llegue
+          </a>
         </div>
       </div>
     </article>

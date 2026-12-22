@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { PRODUCT_SELECT, cop, sizeRank, card, type AdminProduct } from "./shared";
 
 type Sold = { units: number; revenue: number; last: string };
-type Status = "disponible" | "vendido" | "sin stock" | "oculto";
+type Status = "disponible" | "vendido" | "sin stock" | "oculto" | "por llegar";
 type Row = { p: AdminProduct; stock: number; status: Status };
 
 const FILTERS = [
@@ -13,6 +13,7 @@ const FILTERS = [
   { v: "disponible", label: "Disponibles" },
   { v: "vendido", label: "Vendidos" },
   { v: "oculto", label: "Ocultos" },
+  { v: "por llegar", label: "Por llegar" },
 ] as const;
 
 const badge: Record<Status, string> = {
@@ -20,6 +21,7 @@ const badge: Record<Status, string> = {
   vendido: "bg-[#e8e8ed] text-[#1d1d1f]",
   "sin stock": "bg-[#e8e8ed] text-[#6e6e73]",
   oculto: "bg-[#fff1cc] text-[#8a5a00]",
+  "por llegar": "bg-[#e8f1fd] text-[#0071e3]",
 };
 
 function Photo({ p, dim }: { p: AdminProduct; dim: boolean }) {
@@ -30,15 +32,27 @@ function Photo({ p, dim }: { p: AdminProduct; dim: boolean }) {
   );
 }
 
+
 function Sizes({ p }: { p: AdminProduct }) {
+    if (p.coming_soon)
+    return (
+      <div className="flex flex-wrap gap-1">
+        {(p.expected_sizes ?? []).map((s) => (
+          <span key={s} className="rounded-md bg-[#e8f1fd] px-1.5 py-0.5 text-xs font-medium text-[#0071e3]">{s}</span>
+        ))}
+      </div>
+    );
   const sizes = [...p.variants].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
   return (
+
     <div className="flex flex-wrap gap-1">
       {sizes.map((v) => (
         <span key={v.id} className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${v.stock > 0 ? "bg-[#f5f5f7]" : "text-[#c7c7cc] line-through"}`}>
           {v.size}
           {v.stock > 1 ? ` x${v.stock}` : ""}
+          
         </span>
+        
       ))}
     </div>
   );
@@ -89,7 +103,7 @@ export default function Inventory() {
     () =>
       products.map((p) => {
         const stock = p.variants.reduce((s, v) => s + v.stock, 0);
-        const status: Status = !p.active ? "oculto" : stock > 0 ? "disponible" : sold[p.id] ? "vendido" : "sin stock";
+        const status: Status = !p.active ? "oculto" : p.coming_soon ? "por llegar" : stock > 0 ? "disponible" : sold[p.id] ? "vendido" : "sin stock";
         return { p, stock, status };
       }),
     [products, sold]

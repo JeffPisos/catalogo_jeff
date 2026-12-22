@@ -55,7 +55,7 @@ export default function ProductGallery({
   if (n === 0) return <div className={frame}>{fallback}</div>;
 
   const arrow =
-    "absolute top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center border-2 border-[#111] bg-[#c6ff1a] text-xl text-[#111] shadow-[2px_2px_0_#111] transition-transform hover:scale-110";
+    "absolute top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center border-2 border-[#111] bg-[#60BCBE] text-xl text-[#111] shadow-[2px_2px_0_#111] transition-transform hover:scale-110";
 
   return (
     <div>
@@ -93,7 +93,7 @@ export default function ProductGallery({
             <button aria-label="Foto siguiente" className={`${arrow} right-3`} onClick={(e) => { e.stopPropagation(); go(1); }}>
               ›
             </button>
-            <span className="absolute bottom-3 right-3 bg-[#111] px-2.5 py-1 text-[0.7rem] font-bold text-[#c6ff1a]">
+            <span className="absolute bottom-3 right-3 bg-[#111] px-2.5 py-1 text-[0.7rem] font-bold text-[#60BCBE]">
               {i + 1} / {n}
             </span>
           </>
@@ -142,7 +142,7 @@ export default function ProductGallery({
             <button
               aria-label="Cerrar"
               onClick={() => setOpen(false)}
-              className="display absolute right-4 top-4 z-10 border-2 border-[#111] bg-[#c6ff1a] px-4 py-2 text-sm text-[#111] shadow-[3px_3px_0_#f4f1ea]"
+              className="display absolute right-4 top-4 z-10 border-2 border-[#111] bg-[#60BCBE] px-4 py-2 text-sm text-[#111] shadow-[3px_3px_0_#f4f1ea]"
             >
               Cerrar
             </button>

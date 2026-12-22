@@ -2,9 +2,7 @@ import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import Catalog from "@/components/Catalog";
-import Art from "@/components/Art";
-import Image from "next/image";
-import gancho from "./6759127.png";
+import HeroSticker from "@/components/HeroSticker";
 
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
@@ -18,7 +16,7 @@ async function getData() {
     supabase
       .from("products")
       .select(
-        "id, name, description, category_id, subcategory, gender, price, image_url, created_at, variants(id, size, stock)"
+        "id, name, description, category_id, subcategory, gender, price, image_url, created_at, coming_soon, expected_sizes, variants(id, size, stock), product_images(url, position)"
       )
       .order("created_at", { ascending: false }),
     // Vista pública con solo el producto y la fecha de su última venta (sin precios ni costos)
@@ -42,7 +40,7 @@ async function CatalogData() {
 }
 
 const sticker =
-  "display border-2 border-[#111] bg-[#c6ff1a] text-[#111] shadow-[5px_5px_0_#111] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_#111]";
+  "display border-2 border-[#111] bg-[#60BCBE] text-[#111] shadow-[5px_5px_0_#111] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_#111]";
 
 const TICKER = [
   "Nuevo drop cada semana",
@@ -55,14 +53,14 @@ const TICKER = [
 export default function Home() {
   return (
     <>
-      <header className="sticky top-0 z-40 h-14 border-b-[3px] border-[#c6ff1a] bg-[#111110]">
+      <header className="sticky top-0 z-40 h-14 border-b-[3px] border-[#60BCBE] bg-[#111110]">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-5">
-          <span className="display -rotate-2 bg-[#c6ff1a] px-2 text-2xl text-[#111]">perzho</span>
+          <span className="display -rotate-2 bg-[#60BCBE] px-2 text-2xl text-[#111]">perzho</span>
           <a
             href={`https://wa.me/${WHATSAPP}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="display border-2 border-[#c6ff1a] px-4 py-1.5 text-sm text-[#c6ff1a] transition-colors hover:bg-[#c6ff1a] hover:text-[#111]"
+            className="display border-2 border-[#60BCBE] px-4 py-1.5 text-sm text-[#60BCBE] transition-colors hover:bg-[#60BCBE] hover:text-[#111]"
           >
             Escríbenos
           </a>
@@ -81,20 +79,15 @@ export default function Home() {
             <br />
             MÁS CHIMBA
           </div>
-                    <div aria-hidden className="sway absolute right-[6%] top-[10%] hidden w-[26%] max-w-sm lg:block">
-            <Image
-              src={gancho}
-              alt=""
-              priority
-              className="h-auto w-full mix-blend-multiply drop-shadow-[8px_8px_0_rgba(17,17,16,0.15)]"
-            />
-          </div>
+          <div aria-hidden className="bob absolute right-[6%] top-[8%] hidden w-[26%] max-w-sm lg:block">
+  <HeroSticker />
+</div>         
 
           <div className="relative mx-auto max-w-6xl">
             <h1 className="display rise text-[clamp(3rem,10vw,7rem)] leading-[0.85] tracking-tight">
               Inventario
               <br />
-              <mark className="mt-2 inline-block -rotate-2 bg-[#c6ff1a] px-[0.15em] text-[#111] shadow-[6px_6px_0_#111]">
+              <mark className="mt-2 inline-block -rotate-2 bg-[#60BCBE] px-[0.15em] text-[#111] shadow-[6px_6px_0_#111]">
                 perzho
               </mark>
             </h1>
@@ -135,7 +128,7 @@ export default function Home() {
       <footer className="border-t-[3px] border-[#111] bg-[#111110] px-5 pb-12 pt-14 text-center text-[#f4f1ea]">
         <div className="mx-auto max-w-3xl">
           <p className="display text-4xl leading-tight sm:text-6xl">
-            ¿No ves tu <span className="bg-[#c6ff1a] px-2 text-[#111]">talla</span>?
+            ¿No ves tu <span className="bg-[#60BCBE] px-2 text-[#111]">talla</span>?
           </p>
           <p className="mx-auto mt-5 max-w-md text-base text-[#f4f1ea]/75">
             Escríbenos y lo llevaremos a tus manos.
@@ -144,7 +137,7 @@ export default function Home() {
             href={`https://wa.me/${WHATSAPP}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="display mt-8 inline-block border-2 border-[#c6ff1a] bg-[#c6ff1a] px-8 py-4 text-lg text-[#111] shadow-[5px_5px_0_#f4f1ea] transition-all hover:-translate-y-0.5"
+            className="display mt-8 inline-block border-2 border-[#60BCBE] bg-[#60BCBE] px-8 py-4 text-lg text-[#111] shadow-[5px_5px_0_#f4f1ea] transition-all hover:-translate-y-0.5"
           >
             Escribir por WhatsApp
           </a>
