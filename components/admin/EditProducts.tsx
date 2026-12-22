@@ -1,5 +1,6 @@
 "use client";
 
+import { FichaCampos, guardarFicha, leerFicha, valores, type Ficha } from "@/components/admin/Ficha";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -14,7 +15,8 @@ export default function EditProducts() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [q, setQ] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => sessionStorage.getItem("editar"));
+  useEffect(() => sessionStorage.removeItem("editar"), []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -53,13 +55,13 @@ export default function EditProducts() {
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#e4e6ec]">
                   {p.image_url && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.image_url} alt="" className="h-full w-full object-cover" />
+                    <img src={p.image_url} alt="" className="h-full w-full object-contain" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold">{p.name}</p>
                   <p className="text-sm text-black/60">
-                    {p.coming_soon ? "Por llegar" : <>{cop.format(p.price)}, {stock} {stock === 1 ? "pieza" : "piezas"}</>}
+                    {p.coming_soon ? "Por llegar" : <>{cop.format(p.price)}, {stock === 0 ? "Vendido" : `Publicado · ${stock} ${stock === 1 ? "pieza" : "piezas"}`}</>}
                     {!p.active && <span className="ml-2 rounded-full bg-[#ffe3a3] px-2 py-0.5 text-xs font-bold text-[#6b4500]">Oculto</span>}
                   </p>
                 </div>
@@ -80,9 +82,17 @@ function ProductEditor({ product, categories, onChange }: { product: AdminProduc
   const [catId, setCatId] = useState(String(product.category_id ?? ""));
   const [sub, setSub] = useState(product.subcategory ?? "");
   const [gender, setGender] = useState(product.gender ?? "unisex");
-  const [price, setPrice] = useState(String(product.price));
-  const [cost, setCost] = useState(String(product.cost ?? 0));
+  const [ficha, setFicha] = useState<Ficha | null>(null);
+  useEffect(() => {
+    // Si no se puede leer, no se deja guardar para no borrar datos
+    leerFicha(product.id)
+      .then((f) => setFicha({ ...f, d: { ...f.d, venta: product.price ? String(product.price) : f.d.venta ?? "" } }))
+      .catch((e) => setMsg({ ok: false, text: "No se pudo cargar la ficha: " + e.message }));
+  }, [product.id, product.price]);
   const [active, setActive] = useState(product.active);
+  const [expected, setExpected] = useState<string[]>(product.expected_sizes ?? []);
+  const [isNew, setIsNew] = useState<boolean | null>(product.is_new);
+  const [hasBox, setHasBox] = useState<boolean | null>(product.has_box);
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
 
@@ -108,7 +118,9 @@ function ProductEditor({ product, categories, onChange }: { product: AdminProduc
 
   const saveData = () =>
     run(async () => {
-      if (!name.trim() || num(price) <= 0) throw new Error("Revisa el nombre y el precio.");
+      if (!ficha) throw new Error("La ficha no ha cargado.");
+      const v = valores(ficha);
+      if (!name.trim() || (!product.coming_soon && v.price <= 0)) throw new Error("Revisa el nombre y el precio de venta.");
       ck(
         await supabase
           .from("products")
@@ -118,13 +130,33 @@ function ProductEditor({ product, categories, onChange }: { product: AdminProduc
             category_id: catId ? Number(catId) : null,
             subcategory: sub.trim() || null,
             gender,
-            price: num(price),
-            cost: num(cost),
+            is_new: isNew,
+            has_box: hasBox,
+            price: product.coming_soon ? 0 : v.price,
+            // sin datos de compra se conserva el costo anterior
+            cost: v.cost || product.cost || 0,
             active,
+            ...(product.coming_soon ? { expected_sizes: expected } : {}),
           })
           .eq("id", product.id)
       );
+      await guardarFicha(product.id, name.trim(), ficha);
     }, "Cambios guardados.");
+
+  const marcarPorLlegar = () =>
+    run(async () => {
+      if (!ficha) throw new Error("La ficha no ha cargado.");
+      const ids = product.variants.map((v) => v.id);
+      const ventas = await supabase.from("sales").select("id").in("variant_id", ids).limit(1);
+      ck(ventas);
+      if (ventas.data?.length) throw new Error("Tiene ventas registradas: no puede volver a por llegar.");
+      if (!window.confirm("Las cantidades se borran y solo quedan las tallas. ¿Continuar?")) return;
+      await guardarFicha(product.id, name.trim(), ficha);
+      ck(await supabase.from("variants").delete().eq("product_id", product.id));
+      const tallas = product.variants.map((v) => v.size);
+      ck(await supabase.from("products").update({ coming_soon: true, expected_sizes: tallas, price: 0 }).eq("id", product.id));
+      setExpected(tallas);
+    }, "Marcado como por llegar.");
 
   const addPhotos = (list: FileList | null) =>
     run(async () => {
@@ -174,7 +206,6 @@ function ProductEditor({ product, categories, onChange }: { product: AdminProduc
     });
   };
 
-  const profit = num(price) - num(cost);
   const variants = [...product.variants].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
 
   return (
@@ -209,29 +240,64 @@ function ProductEditor({ product, categories, onChange }: { product: AdminProduc
               ))}
             </div>
           </div>
+          <div>
+            <label className={labelCls}>Estado</label>
+            <div className="grid grid-cols-2 gap-2">
+              {([[true, "Nuevo"], [false, "Usado"]] as const).map(([v, t]) => (
+                <button type="button" key={t} onClick={() => setIsNew(isNew === v ? null : v)} aria-pressed={isNew === v}
+                  className={`rounded-xl py-3 text-sm font-semibold ${isNew === v ? "bg-[#10122b] text-white" : "bg-[#f3f4f7]"}`}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Caja</label>
+            <div className="grid grid-cols-2 gap-2">
+              {([[true, "Con caja"], [false, "Sin caja"]] as const).map(([v, t]) => (
+                <button type="button" key={t} onClick={() => setHasBox(hasBox === v ? null : v)} aria-pressed={hasBox === v}
+                  className={`rounded-xl py-3 text-sm font-semibold ${hasBox === v ? "bg-[#10122b] text-white" : "bg-[#f3f4f7]"}`}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="sm:col-span-2">
             <label className={labelCls}>Descripción</label>
             <textarea className={field} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
-          <div>
-            <label className={labelCls}>Lo que costó (COP)</label>
-            <input className={field} inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} />
+          <div className="grid grid-cols-2 gap-2 sm:col-span-2">
+            {([[true, "Visible en la tienda"], [false, "Oculto"]] as const).map(([v, t]) => (
+              <button type="button" key={t} onClick={() => setActive(v)} aria-pressed={active === v}
+                className={`rounded-xl py-3 text-sm font-semibold ${active === v ? "bg-[#10122b] text-white" : "bg-[#f3f4f7]"}`}>
+                {t}
+              </button>
+            ))}
           </div>
-          <div>
-            <label className={labelCls}>Precio de venta (COP)</label>
-            <input className={field} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-          </div>
-          <p className="text-sm font-semibold sm:col-span-2">
-            Ganancia por unidad:{" "}
-            <span className={profit >= 0 ? "text-[#0b7a4d]" : "text-[#c2330a]"}>{cop.format(profit)}</span>
-          </p>
-          <label className="flex items-center gap-3 text-sm font-semibold sm:col-span-2">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-5 w-5 accent-[#2b3bff]" />
-            Visible en el catálogo
-          </label>
+          {product.coming_soon ? (
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <p className={`${labelCls} w-full`}>Por llegar · tallas</p>
+              {sizesFor(category?.name ?? "").map((t) => (
+                <button type="button" key={t} aria-pressed={expected.includes(t)}
+                  onClick={() => setExpected(expected.includes(t) ? expected.filter((x) => x !== t) : [...expected, t])}
+                  className={`h-11 min-w-11 rounded-xl px-3 text-sm font-semibold ${expected.includes(t) ? "bg-[#10122b] text-white" : "bg-[#f3f4f7]"}`}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button type="button" disabled={busy} onClick={marcarPorLlegar} className="rounded-xl bg-[#e8f1fd] py-3 text-sm font-semibold text-[#0a4a99] sm:col-span-2">
+              Marcar como por llegar
+            </button>
+          )}
         </div>
-        <button disabled={busy} onClick={saveData} className={`${btnDark} mt-4`}>Guardar cambios</button>
       </section>
+
+      {ficha && <FichaCampos f={ficha} setF={setFicha} coming={!!product.coming_soon} />}
+      <div>
+        <button disabled={busy || !ficha} onClick={saveData} className={`${btnDark} w-full`}>Guardar cambios</button>
+        {msg && <p className={`mt-2 text-sm font-semibold ${msg.ok ? "text-[#0b7a4d]" : "text-[#c2330a]"}`}>{msg.text}</p>}
+      </div>
 
       <section>
         <h3 className="mb-3 font-extrabold">Fotos ({photos.length} de {MAX_PHOTOS})</h3>
@@ -239,7 +305,7 @@ function ProductEditor({ product, categories, onChange }: { product: AdminProduc
           {photos.map((ph, k) => (
             <div key={ph.url} className="relative aspect-square overflow-hidden rounded-xl bg-[#e4e6ec]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ph.url} alt={`Foto ${k + 1}`} className="h-full w-full object-cover" />
+              <img src={ph.url} alt={`Foto ${k + 1}`} className="h-full w-full object-contain" />
               {k === 0 ? (
                 <span className="absolute left-1 top-1 rounded-full bg-[#10122b] px-2 py-0.5 text-[10px] font-bold text-white">Portada</span>
               ) : (
@@ -416,23 +482,22 @@ function AddSize({ product, categoryName, busy, run }: { product: AdminProduct; 
 }
 function Arrived({ product, busy, run }: { product: AdminProduct; busy: boolean; run: Run }) {
   const sizes = product.expected_sizes ?? [];
-  const [price, setPrice] = useState("");
-  const [cost, setCost] = useState("");
   const [qty, setQty] = useState<Record<string, string>>(Object.fromEntries(sizes.map((s) => [s, "1"])));
 
   const publish = () =>
     run(async () => {
-      if (num(price) <= 0) throw new Error("Falta el precio de venta.");
+      const v = valores(await leerFicha(product.id));
+      if (v.price <= 0) throw new Error("Pon el precio de venta en la ficha y guarda los cambios.");
       if (sizes.length === 0) throw new Error("Esta pieza no tiene tallas. Agrégalas borrando y subiéndola otra vez.");
       ck(
         await supabase.from("variants").insert(
-          sizes.map((size) => ({ product_id: product.id, size, stock: parseInt(qty[size], 10) || 0 }))
+          sizes.map((size) => ({ product_id: product.id, size, stock: parseInt(qty[size] ?? "1", 10) || 0 }))
         )
       );
       ck(
         await supabase
           .from("products")
-          .update({ price: num(price), cost: num(cost), coming_soon: false, expected_sizes: [] })
+          .update({ price: v.price, cost: v.cost, coming_soon: false, expected_sizes: [] })
           .eq("id", product.id)
       );
     }, "Listo: la pieza ya está disponible en el catálogo.");
@@ -440,17 +505,7 @@ function Arrived({ product, busy, run }: { product: AdminProduct; busy: boolean;
   return (
     <section className="rounded-2xl bg-[#e8f1fd] p-4">
       <h3 className="font-extrabold">Esta pieza está por llegar</h3>
-      <p className="mt-1 text-sm text-[#6e6e73]">Cuando llegue, completa estos datos y publícala.</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className={labelCls}>Precio de venta (COP)</label>
-          <input className={`${field} bg-white`} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-        </div>
-        <div>
-          <label className={labelCls}>Lo que costó (COP)</label>
-          <input className={`${field} bg-white`} inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} />
-        </div>
-      </div>
+      <p className="mt-1 text-sm text-[#6e6e73]">Cuando llegue, confirma las cantidades y publícala.</p>
       <div className="mt-4 flex flex-wrap gap-3">
         {sizes.map((s) => (
           <div key={s} className="flex items-center gap-2">

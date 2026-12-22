@@ -1,5 +1,6 @@
 "use client";
 
+import { FichaCampos, fichaVacia, guardarFicha, valores, type Ficha } from "@/components/admin/Ficha";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cop, num, sizesFor, uploadPhoto, field, labelCls, btnDark, friendlyError, ck, type Category } from "./shared";
@@ -15,8 +16,9 @@ export default function UploadProduct() {
   const [categoryId, setCategoryId] = useState("");
   const [subcategory, setSubcategory] = useState("");
   const [gender, setGender] = useState<"hombre" | "mujer" | "unisex">("hombre");
-  const [cost, setCost] = useState("");
-  const [price, setPrice] = useState("");
+  const [isNew, setIsNew] = useState<boolean | null>(null);
+  const [hasBox, setHasBox] = useState<boolean | null>(null);
+  const [ficha, setFicha] = useState<Ficha>(fichaVacia);
   const [sizes, setSizes] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -77,11 +79,12 @@ export default function UploadProduct() {
       if (files.length === 0) return setMsg({ ok: false, text: "Agrega al menos una foto." });
     } else {
       if (!name.trim()) return setMsg({ ok: false, text: "Falta el nombre." });
-      if (num(price) <= 0) return setMsg({ ok: false, text: "Falta el precio de venta." });
+      if (!Number(ficha.d.venta?.replace(/\D/g, ""))) return setMsg({ ok: false, text: "Falta el precio de venta." });
     }
 
     setSaving(true);
     try {
+      const v0 = valores(ficha);
       const urls: string[] = [];
       for (const file of files) urls.push(await uploadPhoto(file));
 
@@ -93,8 +96,10 @@ export default function UploadProduct() {
           category_id: Number(categoryId),
           subcategory: coming ? null : subcategory.trim() || null,
           gender,
-          price: coming ? 0 : num(price),
-          cost: coming ? 0 : num(cost),
+          is_new: isNew,
+          has_box: hasBox,
+          price: coming ? 0 : v0.price,
+          cost: v0.cost,
           image_url: urls[0] ?? null,
           coming_soon: coming,
           expected_sizes: coming ? Object.keys(sizes) : [],
@@ -125,11 +130,14 @@ export default function UploadProduct() {
         );
       }
 
+      await guardarFicha(product.id, name.trim() || "Nuevo ingreso", ficha);
+
+      setFicha(fichaVacia());
       setName("");
       setDescription("");
       setSubcategory("");
-      setCost("");
-      setPrice("");
+      setIsNew(null);
+      setHasBox(null);
       setFiles([]);
       pickCategory(categoryId);
       setMsg({
@@ -144,34 +152,17 @@ export default function UploadProduct() {
     setSaving(false);
   }
 
-  const profit = num(price) - num(cost);
 
   return (
     <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
-      <div className="grid grid-cols-2 rounded-[10px] bg-black/[0.06] p-0.5 sm:col-span-2">
-        {(
-          [
-            ["disponible", "Disponible ahora"],
-            ["por_llegar", "Por llegar"],
-          ] as const
-        ).map(([v, l]) => (
-          <button
-            type="button"
-            key={v}
-            onClick={() => setMode(v)}
-            aria-pressed={mode === v}
-            className={`rounded-lg py-2 text-[14px] font-medium transition-all ${
-              mode === v ? "bg-white shadow-sm" : "text-[#6e6e73]"
-            }`}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
+      <button type="button" aria-pressed={coming} onClick={() => setMode(coming ? "disponible" : "por_llegar")}
+        className={`rounded-xl py-3 text-sm font-semibold sm:col-span-2 ${coming ? "bg-[#10122b] text-white" : "bg-white"}`}>
+        {coming ? "✓ Está por llegar (tocar para quitar)" : "Marcar como por llegar"}
+      </button>
 
       {coming && (
         <p className="rounded-xl bg-[#e8f1fd] px-4 py-3 text-sm text-[#0a4a99] sm:col-span-2">
-          Solo foto y tallas. No lleva precio. En la tienda aparece en la sección &quot;Por llegar&quot; y
+          Basta con foto, talla y género. En la tienda aparece en &quot;Por llegar y vendidos&quot; y
           cuando llegue la mercancía la pasas a disponible desde &quot;Editar productos&quot;.
         </p>
       )}
@@ -182,7 +173,7 @@ export default function UploadProduct() {
           {previews.map((src, k) => (
             <div key={src} className="relative aspect-square overflow-hidden rounded-2xl bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`Foto ${k + 1}`} className="h-full w-full object-cover" />
+              <img src={src} alt={`Foto ${k + 1}`} className="h-full w-full object-contain" />
               {k === 0 ? (
                 <span className="absolute left-1 top-1 rounded-full bg-[#10122b] px-2 py-0.5 text-[10px] font-bold text-white">
                   Portada
@@ -204,7 +195,7 @@ export default function UploadProduct() {
             </label>
           )}
         </div>
-        <p className="mt-2 text-sm text-black/55">Se recortan a cuadrado desde el centro, así que deja el producto bien centrado.</p>
+        <p className="mt-2 text-sm text-black/55">Se suben tal como están, sin recortar ni comprimir.</p>
       </div>
 
       <div>
@@ -243,26 +234,35 @@ export default function UploadProduct() {
         </div>
       </div>
 
+          <div>
+            <label className={labelCls}>Estado</label>
+            <div className="grid grid-cols-2 gap-2">
+              {([[true, "Nuevo"], [false, "Usado"]] as const).map(([v, t]) => (
+                <button type="button" key={t} onClick={() => setIsNew(isNew === v ? null : v)} aria-pressed={isNew === v}
+                  className={`rounded-xl py-3 text-sm font-semibold ${isNew === v ? "bg-[#10122b] text-white" : "bg-white"}`}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Caja</label>
+            <div className="grid grid-cols-2 gap-2">
+              {([[true, "Con caja"], [false, "Sin caja"]] as const).map(([v, t]) => (
+                <button type="button" key={t} onClick={() => setHasBox(hasBox === v ? null : v)} aria-pressed={hasBox === v}
+                  className={`rounded-xl py-3 text-sm font-semibold ${hasBox === v ? "bg-[#10122b] text-white" : "bg-white"}`}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+
       {!coming && (
         <>
           <div className="sm:col-span-2">
             <label className={labelCls}>Descripción corta</label>
             <textarea className={field} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
-          <div>
-            <label className={labelCls}>Lo que costó (COP)</label>
-            <input className={field} inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} />
-          </div>
-          <div>
-            <label className={labelCls}>Precio de venta (COP)</label>
-            <input className={field} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-          </div>
-          {num(price) > 0 && (
-            <p className="text-sm font-semibold sm:col-span-2">
-              Ganancia por unidad:{" "}
-              <span className={profit >= 0 ? "text-[#0b7a4d]" : "text-[#c2330a]"}>{cop.format(profit)}</span>
-            </p>
-          )}
         </>
       )}
 
@@ -293,6 +293,17 @@ export default function UploadProduct() {
             ? "Marca las tallas que van a llegar."
             : "Marca las tallas que tienes. El número azul es la cantidad (casi siempre 1)."}
         </p>
+      </div>
+
+      <div className="sm:col-span-2">
+        {coming ? (
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">Datos de compra (opcional)</summary>
+            <FichaCampos f={ficha} setF={setFicha} coming />
+          </details>
+        ) : (
+          <FichaCampos f={ficha} setF={setFicha} coming={false} />
+        )}
       </div>
 
       {msg && (

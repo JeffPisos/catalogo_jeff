@@ -1,5 +1,7 @@
 "use client";
 
+import { useShowPrices } from "@/lib/precios";
+import GuiaTallas from "@/components/GuiaTallas";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Art, { kindOf } from "@/components/Art";
 import Link from "next/link";
@@ -19,6 +21,7 @@ type Product = {
   variants: Variant[];
   coming_soon: boolean;
   expected_sizes: string[] | null;
+  is_new: boolean | null;
 };
 
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
@@ -64,33 +67,19 @@ const GENDERS = [
   { value: "mujer", label: "Mujer" },
 ] as const;
 
+const CONDITIONS = [
+  { value: "todos", label: "Todos" },
+  { value: "nuevos", label: "Nuevos" },
+  { value: "usados", label: "Usados" },
+] as const;
+
 function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 rounded-full border-2 border-[#111] px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-all duration-150 ${
-        active
-          ? "bg-[#111] text-[#60BCBE]"
-          : "bg-[#f4f1ea] text-[#111] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#111]"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Line({
-  active, onClick, children, outline = false,
-}: { active: boolean; onClick: () => void; children: React.ReactNode; outline?: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors duration-150 ${
-        active
-          ? "bg-[#111] text-[#60BCBE]"
-          : `text-[#111]/60 hover:bg-[#111]/5 hover:text-[#111] ${outline ? "ring-1 ring-[#111]/15" : ""}`
+      className={`display shrink-0 px-3 py-0.5 text-base transition-transform duration-200 ${
+        active ? "-rotate-3 bg-[#60BCBE] text-[#111110] shadow-[3px_3px_0_#fff]" : "text-white hover:-rotate-2 hover:text-[#60BCBE]"
       }`}
     >
       {children}
@@ -125,6 +114,8 @@ export default function Catalog({
 }) {
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [gender, setGender] = useState<"todos" | "hombre" | "mujer">("todos");
+  const [condition, setCondition] = useState<"todos" | "nuevos" | "usados">("todos");
+  const [vista, setVista] = useState<"disponibles" | "llegar" | "vendidos">("disponibles");
   const hidden = useHideOnScroll();
 
   const toneById = useMemo(() => new Map(categories.map((c, i) => [c.id, toneFor(c.name, i)])), [categories]);
@@ -138,31 +129,35 @@ export default function Catalog({
   const filtered = products.filter((p) => {
     if (categoryId !== null && p.category_id !== categoryId) return false;
     if (gender !== "todos" && p.gender !== gender && p.gender !== "unisex") return false;
+    // Los productos sin estado marcado solo salen en "Todos"
+    if (condition !== "todos" && p.is_new !== (condition === "nuevos")) return false;
     return true;
   });
 
   // Disponibles arriba (como venían: lo más nuevo primero).
   // Vendidos abajo, del vendido más recientemente al más antiguo.
   const isSoldOut = (p: Product) => (p.variants ?? []).reduce((n, v) => n + v.stock, 0) === 0;
-  const coming = filtered.filter((p) => p.coming_soon);
+  const coming = vista === "llegar" ? filtered.filter((p) => p.coming_soon) : [];
   const regular = filtered.filter((p) => !p.coming_soon);
-  const available = regular.filter((p) => !isSoldOut(p));
+  const available = vista !== "disponibles" ? [] : regular.filter((p) => !isSoldOut(p));
   const soldDate = (p: Product) => new Date(lastSold[p.id] ?? p.created_at).getTime();
-  const sold = regular.filter(isSoldOut).sort((a, b) => soldDate(b) - soldDate(a));
+  const sold = (vista === "vendidos" ? regular.filter(isSoldOut) : []).sort((a, b) => soldDate(b) - soldDate(a));
 
   function reset() {
     setCategoryId(null);
     setGender("todos");
+    setCondition("todos");
+    setVista("disponibles");
   }
 
   return (
     <>
       <div
-        className="sticky top-14 z-30 border-b-2 border-[#111] bg-[#f4f1ea] transition-transform duration-300 ease-out motion-reduce:transition-none"
+        className="sticky top-14 z-30 border-b-[3px] border-[#60BCBE] bg-[#111110] transition-transform duration-300 ease-out motion-reduce:transition-none"
         style={{ transform: hidden ? "translateY(calc(-100% - 3.5rem))" : "none" }}
       >
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-3">
-          <div className="no-scrollbar flex gap-2.5 overflow-x-auto py-1">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-3">
+          <div className="no-scrollbar flex gap-7 overflow-x-auto px-1 py-1.5 sm:justify-between">
             <Pill active={categoryId === null} onClick={() => setCategoryId(null)}>Todo</Pill>
             {ordered.map((c) => (
               <Pill key={c.id} active={categoryId === c.id} onClick={() => setCategoryId(c.id)}>
@@ -170,21 +165,38 @@ export default function Catalog({
               </Pill>
             ))}
           </div>
-          <div className="flex shrink-0 items-center gap-1 self-start rounded-full bg-[#111]/5 p-1">
-            {GENDERS.map((g) => (
-              <Line key={g.value} active={gender === g.value} onClick={() => setGender(g.value)}>
-                {g.label}
-              </Line>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 border-t border-dashed border-white/20 pt-2 text-base">
+            {[
+              { nombre: "Mostrar", valor: vista, cambiar: (v: string) => setVista(v as typeof vista),
+                opciones: [["disponibles", "Disponibles"], ["llegar", "Por llegar"], ["vendidos", "Vendidos"]] },
+              { nombre: "Género", valor: gender, cambiar: (v: string) => setGender(v as typeof gender),
+                opciones: [["todos", "Todo género"], ["hombre", "Hombre"], ["mujer", "Mujer"]] },
+              { nombre: "Estado", valor: condition, cambiar: (v: string) => setCondition(v as typeof condition),
+                opciones: [["todos", "Cualquier estado"], ["nuevos", "Nuevo"], ["usados", "Usado"]] },
+            ].map((l) => (
+              <span key={l.nombre} className="flex items-center gap-2">
+                <select
+                  style={{ fontFamily: "var(--font-display), 'Arial Black', Impact, sans-serif" }}
+                  aria-label={l.nombre}
+                  value={l.valor}
+                  onChange={(e) => l.cambiar(e.target.value)}
+                  className="cursor-pointer min-w-48 text-center border-b-2 border-[#60BCBE] bg-[#111110] py-1 pl-1 pr-6 text-white transition-colors hover:text-[#60BCBE]"
+                >
+                  {l.opciones.map(([value, label]) => (
+                    <option key={value} value={value}>{label.toUpperCase()}</option>
+                  ))}
+                </select>
+              </span>
             ))}
           </div>
-           <p></p>
+           
         </div>
       </div>
 
       <section className="mx-auto max-w-6xl px-5 pb-20 pt-10">
         
 
-        {filtered.length === 0 ? (
+        {available.length + coming.length + sold.length === 0 ? (
           <div className="fade-in py-20 text-center">
             <p className="display text-3xl sm:text-4xl">Ese filtro se quedó vacío</p>
             <p className="mt-3 text-[#111]/70">Lo que había con esas características ya se fue.</p>
@@ -196,7 +208,7 @@ export default function Catalog({
             </button>
           </div>
         ) : (
-          <div key={`${categoryId}-${gender}`}>
+          <div key={`${categoryId}-${gender}-${condition}-${vista}`}>
             {available.length > 0 && (
               <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-3">
                 {available.map((p, i) => (
@@ -272,17 +284,17 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
   const chosen = selected ?? (available.length === 1 ? available[0].size : null);
   const canOrder = !soldOut && (!needsSize || chosen !== null);
   const kind = kindOf(`${product.subcategory ?? ""} ${product.name}`);
+  const showPrices = useShowPrices();
+  const esZapato = variants.some((v) => !isNaN(parseFloat(v.size)));
 
   let badge: { text: string; bg: string } | null = null;
   if (soldOut) badge = null; // el sello "Agotado" ya lo indica
-  else if (totalStock === 1) badge = { text: "Pieza única", bg: "rgba(240, 225, 160, 0.95)" };
-  else if (totalStock <= 3) badge = { text: `Quedan ${totalStock}`, bg: "rgba(240, 225, 160, 0.95)" };
-  else if (isNew) badge = { text: "Nuevo", bg: "#60BCBE" };
+  else if (isNew) badge = { text: "Recién llegado", bg: "#60BCBE" };
 
   const message =
     `Hola, quiero pedir:\n${product.name}` +
     (needsSize && chosen ? `\nTalla: ${chosen}` : "") +
-    `\nPrecio: ${cop.format(product.price)}`;
+    (showPrices ? `\nPrecio: ${cop.format(product.price)}` : "");
   const href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
 
   // Agotado: preguntar si hay otras tallas o si llega en próximos pedidos
@@ -302,7 +314,7 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
       <div className="tag flex h-full flex-col p-2.5 sm:p-3.5">
         <div
           className="halftone group relative aspect-square overflow-hidden border-2 border-[#111]"
-          style={{ background: tone.glow }}
+          style={{ background: product.image_url ? "#fff" : tone.glow }}
         >
           <Link href={`/producto/${product.id}`} aria-label={`Ver ${product.name}`} className="absolute inset-0 z-10" />
           {product.image_url ? (
@@ -311,7 +323,7 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
               src={product.image_url}
               alt={product.name}
               loading="lazy"
-              className={`relative h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${soldOut ? "grayscale" : ""}`}
+              className={`relative h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${soldOut ? "grayscale" : ""}`}
             />
           ) : (
             <div className="absolute inset-0 grid place-items-center p-[14%]">
@@ -355,7 +367,10 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
 
           {needsSize && !soldOut && (
             <div className="mt-3">
-              <p className="mb-1.5 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#111]/60">Talla</p>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
+                <p className="text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#111]/60">Talla</p>
+                {esZapato && <GuiaTallas genero={product.gender ?? undefined} />}
+              </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {variants.map((v) => {
                   const out = v.stock <= 0;
@@ -383,7 +398,7 @@ function ProductCard({ product, index, tone }: { product: Product; index: number
           )}
 
           <div className="mt-auto flex items-end justify-between gap-2 border-t-2 border-dashed border-[#111] pt-3">
-            <p className="display text-lg leading-none sm:text-2xl">{cop.format(product.price)}</p>
+            <p className="display text-lg leading-none sm:text-2xl">{showPrices ? cop.format(product.price) : ""}</p>
             <span aria-hidden className="barcode hidden shrink-0 sm:block" />
           </div>
 
@@ -426,10 +441,10 @@ function ComingCard({ product, tone }: { product: Product; tone: Tone }) {
   return (
     <article className="w-[74%] shrink-0 snap-start sm:w-auto">
       <div className="tag flex h-full flex-col p-2.5 sm:p-3.5">
-        <div className="relative aspect-square overflow-hidden border-2 border-[#111]" style={{ background: tone.glow }}>
+        <div className="relative aspect-square overflow-hidden border-2 border-[#111]" style={{ background: product.image_url ? "#fff" : tone.glow }}>
           {product.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover" />
+            <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-contain" />
           )}
           <span className="absolute left-2 top-2 -rotate-3 border-2 border-[#111] bg-[#60BCBE] px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#111]">
             Por llegar

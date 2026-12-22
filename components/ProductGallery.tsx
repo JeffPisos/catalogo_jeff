@@ -50,7 +50,7 @@ export default function ProductGallery({
   }
 
   const frame =
-    "relative aspect-square overflow-hidden border-2 border-[#111] bg-[#2a3cff] shadow-[6px_6px_0_#111]";
+    "relative aspect-square overflow-hidden border-2 border-[#111] bg-white shadow-[6px_6px_0_#111]";
 
   if (n === 0) return <div className={frame}>{fallback}</div>;
 
@@ -82,7 +82,7 @@ export default function ProductGallery({
           src={images[i]}
           alt={`${name}, foto ${i + 1} de ${n}`}
           draggable={false}
-          className="h-full w-full object-cover transition-transform duration-200 ease-out"
+          className="h-full w-full object-contain transition-transform duration-200 ease-out"
           style={{ transform: hover ? "scale(1.9)" : "scale(1)", transformOrigin: origin }}
         />
         {n > 1 && (
@@ -116,7 +116,7 @@ export default function ProductGallery({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="h-full w-full object-cover" />
+              <img src={src} alt="" className="h-full w-full object-contain" />
             </button>
           ))}
         </div>

@@ -16,6 +16,8 @@ type Product = {
   subcategory: string | null;
   gender: "hombre" | "mujer" | "unisex" | null;
   price: number;
+  is_new: boolean | null;
+  has_box: boolean | null;
   image_url: string | null;
   variants: { id: string; size: string; stock: number }[];
   product_images: { url: string; position: number }[] | null;
@@ -31,7 +33,7 @@ async function getProduct(id: string): Promise<Product | null> {
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id, name, description, subcategory, gender, price, image_url, variants(id, size, stock), product_images(url, position), category_id"
+      "id, name, description, subcategory, gender, price, is_new, has_box, image_url, variants(id, size, stock), product_images(url, position), category_id"
     )
     .eq("id", id)
     .maybeSingle();
@@ -106,10 +108,6 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const images = [...(product.image_url ? [product.image_url] : []), ...extras];
   const kind = kindOf(`${product.subcategory ?? ""} ${product.name}`);
 
-  const gender =
-    product.gender === "hombre" ? "Hombre" : product.gender === "mujer" ? "Mujer" : product.gender === "unisex" ? "Unisex" : null;
-  const details = [product.category_name, product.subcategory, gender].filter(Boolean) as string[];
-
   return (
     <div className="mt-6 grid items-start gap-10 md:grid-cols-2 md:gap-14">
       <ProductGallery
@@ -131,22 +129,13 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       <div className="border-2 border-[#111] bg-[#f4f1ea] p-5 shadow-[6px_6px_0_#111] sm:p-7">
         <h1 className="display text-3xl leading-[1.02] sm:text-5xl">{product.name}</h1>
 
-        {details.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {details.map((d) => (
-              <span
-                key={d}
-                className="rounded-full border-2 border-[#111] px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.06em]"
-              >
-                {d}
-              </span>
-            ))}
-          </div>
+        {(product.is_new !== null || product.has_box !== null) && (
+          <p className="mt-5 flex flex-wrap gap-x-5 text-sm font-bold uppercase">
+            {product.is_new !== null && <span>{product.is_new ? "Nuevo" : "Usado"}</span>}
+            {product.has_box !== null && <span>{product.has_box ? "Con caja" : "Sin caja"}</span>}
+          </p>
         )}
 
-        {product.description && (
-          <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-[#111]/75">{product.description}</p>
-        )}
 
         <div className="mt-6 border-t-2 border-dashed border-[#111]" />
 
@@ -156,6 +145,8 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
           price={product.price}
           variants={product.variants}
           whatsapp={WHATSAPP}
+          genero={product.gender}
+          descripcion={product.description}
         />
       </div>
     </div>

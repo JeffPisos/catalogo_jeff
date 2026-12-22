@@ -8,23 +8,21 @@ import hoodie from "./hero/hoodie.png";
 import chaqueta from "./hero/chaqueta.png";
 
 const ITEMS = [tenis, gorra, hoodie, chaqueta];
-const KEY = "perzho-hero";
+const TIEMPO = 3000; // milisegundos entre imágenes
 
 export default function HeroSticker() {
   const [i, setI] = useState<number | null>(null);
 
   useEffect(() => {
-    // Se elige al azar al cargar, y se evita repetir la misma que salió la última vez
-    let last = -1;
-    try {
-      last = Number(sessionStorage.getItem(KEY) ?? -1);
-    } catch {}
-    let next = Math.floor(Math.random() * ITEMS.length);
-    if (next === last) next = (next + 1 + Math.floor(Math.random() * (ITEMS.length - 1))) % ITEMS.length;
-    try {
-      sessionStorage.setItem(KEY, String(next));
-    } catch {}
-    setI(next);
+    const inicio = setTimeout(() => setI(Math.floor(Math.random() * ITEMS.length)), 0);
+    const giro = setInterval(
+      () => setI((n) => (n === null ? 0 : (n + 1) % ITEMS.length)),
+      TIEMPO
+    );
+    return () => {
+      clearTimeout(inicio);
+      clearInterval(giro);
+    };
   }, []);
 
   if (i === null) return null;
@@ -35,7 +33,7 @@ export default function HeroSticker() {
       src={ITEMS[i]}
       alt=""
       sizes="(min-width: 1024px) 26vw, 0px"
-      className="pop-in h-auto w-full"
+      className="pop-in aspect-square h-auto w-full object-contain"
     />
   );
 }

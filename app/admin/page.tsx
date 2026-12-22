@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import UploadProduct from "@/components/admin/UploadProduct";
 import EditProducts from "@/components/admin/EditProducts";
 import Inventory from "@/components/admin/Inventory";
+import PriceToggle from "@/components/admin/PriceToggle";
 import Accounting from "@/components/admin/Accounting";
 
 const TABS = [
@@ -87,6 +88,11 @@ function Login() {
 
 function Panel() {
   const [tab, setTab] = useState<Tab>("Inventario");
+  useEffect(() => {
+    const ir = () => setTab("Editar productos");
+    window.addEventListener("editar-producto", ir);
+    return () => window.removeEventListener("editar-producto", ir);
+  }, []);
   const shellRef = useRef<HTMLDivElement>(null);
 
   function go(id: Tab) {
@@ -141,6 +147,7 @@ function Panel() {
 
       <main className="mx-auto max-w-5xl px-5 pb-16 pt-6">
         <h1 className="mb-6 text-[32px] font-bold leading-tight tracking-tight sm:text-[40px]">{tab}</h1>
+        <PriceToggle />
         {tab === "Inventario" && <Inventory />}
         {tab === "Subir producto" && <UploadProduct />}
         {tab === "Editar productos" && <EditProducts />}

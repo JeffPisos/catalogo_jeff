@@ -33,6 +33,8 @@ export type AdminProduct = {
   cost: number | null;
   image_url: string | null;
   active: boolean;
+  is_new: boolean | null;
+  has_box: boolean | null;
   coming_soon: boolean;
   expected_sizes: string[] | null;
   created_at: string;
@@ -41,7 +43,7 @@ export type AdminProduct = {
 };
 
 export const PRODUCT_SELECT =
-  "id, name, description, category_id, subcategory, gender, price, cost, image_url, active, coming_soon, expected_sizes, created_at, variants(id, size, stock), product_images(id, url, position)";
+  "id, name, description, category_id, subcategory, gender, price, cost, image_url, active, coming_soon, expected_sizes, is_new, has_box, created_at, variants(id, size, stock), product_images(id, url, position)";
 
 export const field =
   "w-full rounded-xl border border-transparent bg-[#f5f5f7] px-3.5 py-3 text-base outline-none placeholder:text-[#8e8e93] focus:border-[#0071e3] focus:bg-white";
@@ -180,10 +182,11 @@ async function composeOnBackground(cut: Blob): Promise<Blob> {
   );
 }
 
-export async function uploadPhoto(file: File, removeBg = true, onProgress?: PhotoProgress): Promise<string> {
-  const blob = await processPhoto(file, removeBg, onProgress);
-  const path = `${crypto.randomUUID()}.webp`;
-  const up = await supabase.storage.from("products").upload(path, blob, { contentType: "image/webp", cacheControl: "31536000" });
+// Sube la foto tal cual: sin recortar, comprimir ni quitar el fondo
+export async function uploadPhoto(file: File): Promise<string> {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const up = await supabase.storage.from("products").upload(path, file, { contentType: file.type || undefined, cacheControl: "31536000" });
   if (up.error) throw up.error;
   return supabase.storage.from("products").getPublicUrl(path).data.publicUrl;
 }

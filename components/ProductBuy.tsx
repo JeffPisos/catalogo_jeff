@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { kindOf } from "@/components/Art";
+import { useShowPrices } from "@/lib/precios";
+import GuiaTallas from "@/components/GuiaTallas";
 
 type Variant = { id: string; size: string; stock: number };
 
@@ -24,12 +26,16 @@ export default function ProductBuy({
   price,
   variants,
   whatsapp,
+  genero,
+  descripcion,
 }: {
   id: string;
   name: string;
   price: number;
   variants: Variant[];
   whatsapp: string;
+  genero?: string | null;
+  descripcion?: string | null;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [link, setLink] = useState("");
@@ -44,13 +50,16 @@ export default function ProductBuy({
   const needsSize = !(sorted.length === 1 && sorted[0].size === "Única");
   const totalStock = sorted.reduce((s, v) => s + v.stock, 0);
   const soldOut = totalStock === 0;
+  const showPrices = useShowPrices();
+  // Solo el calzado tiene tallas numéricas
+  const esZapato = sorted.some((v) => !isNaN(parseFloat(v.size)));
   const chosen = selected ?? (available.length === 1 ? available[0].size : null);
   const canOrder = !soldOut && (!needsSize || chosen !== null);
 
   const message =
     `Hola, quiero pedir:\n${name}` +
     (needsSize && chosen ? `\nTalla: ${chosen}` : "") +
-    `\nPrecio: ${cop.format(price)}` +
+    (showPrices ? `\nPrecio: ${cop.format(price)}` : "") +
     (link ? `\n${link}` : "");
   const href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
 
@@ -81,18 +90,16 @@ export default function ProductBuy({
 
   return (
     <div className="mt-6">
-      <p className="display text-4xl sm:text-5xl">{cop.format(price)}</p>
-      {soldOut ? (
-        <p className="stamp display mt-3 inline-block -rotate-2 px-3 py-1 text-lg">Agotado</p>
-      ) : totalStock === 1 ? (
-        <p className="tape mt-3 inline-block -rotate-1 px-3 py-1 text-xs font-bold uppercase tracking-[0.08em]">Pieza única: solo queda una</p>
-      ) : totalStock <= 3 ? (
-        <p className="tape mt-3 inline-block -rotate-1 px-3 py-1 text-xs font-bold uppercase tracking-[0.08em]">Quedan {totalStock}</p>
-      ) : null}
+      {showPrices && <p className="display text-4xl sm:text-5xl">{cop.format(price)}</p>}
+      {descripcion && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#111]/75">{descripcion}</p>}
+      {soldOut && <p className="stamp display mt-3 inline-block -rotate-2 px-3 py-1 text-lg">Agotado</p>}
 
       {needsSize && !soldOut && (
         <div className="mt-6">
-          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#111]/60">Talla</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#111]/60">Talla</p>
+            {esZapato && <GuiaTallas genero={genero ?? undefined} />}
+          </div>
           <div className="mt-2 flex flex-wrap gap-2">
             {sorted.map((v) => {
               const out = v.stock <= 0;

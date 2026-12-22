@@ -1,5 +1,6 @@
 "use client";
 
+import { DetalleModal, cuentas, type Ficha } from "@/components/admin/Ficha";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cop, num, card, field, btnDark, btnLight, labelCls, friendlyError, ck } from "./shared";
@@ -51,6 +52,12 @@ export default function Accounting() {
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(ymd(new Date()));
   const [busy, setBusy] = useState(false);
+  const [ver, setVer] = useState<string | null>(null);
+  const [fichas, setFichas] = useState<Record<string, Ficha>>({});
+  useEffect(() => {
+    supabase.from("product_ficha").select("product_id, data")
+      .then(({ data }) => setFichas(Object.fromEntries((data ?? []).map((x) => [x.product_id, x.data as Ficha]))));
+  }, []);
 
   const r = rangeOf(mode, offset);
 
@@ -58,7 +65,7 @@ export default function Accounting() {
     const range = rangeOf(mode, offset);
     let sq = supabase
       .from("sales")
-      .select("id, quantity, unit_price, unit_cost, payment_method, sold_at, variant_id, variants(size, products(name))")
+      .select("id, quantity, unit_price, unit_cost, payment_method, sold_at, variant_id, variants(size, products(id, name))")
       .order("sold_at", { ascending: false });
     let eq = supabase.from("expenses").select("id, description, amount, spent_at").order("spent_at", { ascending: false });
     if (range) {
@@ -91,9 +98,9 @@ export default function Accounting() {
   const noCost = sales.filter((x) => !x.unit_cost).length;
 
   const byProduct = Object.values(
-    sales.reduce<Record<string, { name: string; units: number; revenue: number; cost: number }>>((acc, x) => {
+    sales.reduce<Record<string, { id?: string; name: string; units: number; revenue: number; cost: number }>>((acc, x) => {
       const name = x.variants?.products?.name ?? "(producto eliminado)";
-      const cur = acc[name] ?? { name, units: 0, revenue: 0, cost: 0 };
+      const cur = acc[name] ?? { id: (x.variants?.products as { id?: string } | null)?.id, name, units: 0, revenue: 0, cost: 0 };
       cur.units += x.quantity;
       cur.revenue += x.quantity * x.unit_price;
       cur.cost += x.quantity * (x.unit_cost ?? 0);
@@ -209,7 +216,7 @@ export default function Accounting() {
                 <tbody>
                   {byProduct.map((x) => (
                     <tr key={x.name} className="border-b border-black/5 last:border-0">
-                      <td className="py-2.5 pr-3 font-semibold">{x.name}</td>
+                      <td className="py-2.5 pr-3 font-semibold"><button type="button" className="text-left underline" onClick={() => setVer(x.id ?? null)}>{x.name}</button></td>
                       <td className="pr-3">{x.units}</td>
                       <td className="pr-3">{cop.format(x.revenue)}</td>
                       <td className="pr-3">{cop.format(x.cost)}</td>
@@ -267,7 +274,20 @@ export default function Accounting() {
                 <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-black/5 py-2.5 last:border-0">
                   <span className="w-20 shrink-0 text-sm text-black/55">{short(new Date(s.sold_at))}</span>
                   <span className="min-w-0 flex-1 font-semibold">
-                    {s.variants?.products?.name ?? "(eliminado)"} <span className="font-normal text-black/55">talla {s.variants?.size}, x{s.quantity}</span>
+                    <button type="button" className="text-left underline" onClick={() => setVer((s.variants?.products as { id?: string } | null)?.id ?? null)}>
+                      {s.variants?.products?.name ?? "(eliminado)"}
+                    </button>{" "}<span className="font-normal text-black/55">talla {s.variants?.size}, x{s.quantity}</span>
+                    <span className="block text-sm font-normal text-black/55">
+                      {(() => {
+                        const f = fichas[(s.variants?.products as { id?: string } | null)?.id ?? ""];
+                        const costo = s.unit_cost ?? 0;
+                        const c = f ? cuentas(f) : null;
+                        return [`Costo ${cop.format(costo * s.quantity)}`, `Ganancia ${cop.format((s.unit_price - costo) * s.quantity)}`,
+                          f?.d.cliente, f?.d.plan === "cuotas" ? `${f.pagos.length}/${f.d.cuotas} cuotas` : null,
+                          c && f.pagos.length > 0 ? (c.pagado >= c.venta ? "Pagado" : `Debe ${cop.format(c.venta - c.pagado)}`) : null]
+                          .filter(Boolean).join(" · ");
+                      })()}
+                    </span>
                   </span>
                   <span className="text-sm capitalize text-black/55">{s.payment_method}</span>
                   <span className="font-bold">{cop.format(s.quantity * s.unit_price)}</span>
@@ -278,6 +298,7 @@ export default function Accounting() {
           )}
         </>
       )}
+      {ver && <DetalleModal id={ver} onClose={() => setVer(null)} />}
     </div>
   );
 }
